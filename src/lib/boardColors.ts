@@ -21,7 +21,15 @@ interface Swatch<Id extends string = string> {
 }
 
 const PALETTE = [
-  // Classroom colors: the crayon colors teachers already color-code students with.
+  // Classroom colors: a plain white board, then the crayon colors teachers already
+  // color-code students with.
+  {
+    id: "white",
+    name: "White",
+    hex: "#ffffff",
+    text: "dark",
+    group: "classroom",
+  },
   {
     id: "red",
     name: "Red",
@@ -135,11 +143,11 @@ export function isBoardColor(value: unknown): value is BoardColor {
   return BOARD_COLORS.some((color) => color.id === value);
 }
 
-/** A board color's swatch; anything unknown gets the default blue. */
+/** A board color's swatch; anything unknown gets the default white. */
 export function boardColorSwatch(color: BoardColor): BoardColorSwatch {
   return (
     BOARD_COLORS.find((swatch) => swatch.id === color) ??
-    (BOARD_COLORS.find((swatch) => swatch.id === "blue") as BoardColorSwatch)
+    (BOARD_COLORS.find((swatch) => swatch.id === "white") as BoardColorSwatch)
   );
 }
 

@@ -20,11 +20,11 @@
   const outlined = $derived(whiteNeedsOutline(color));
   let paletteOpen = $state(false);
   let pickerOpen = $state(false);
-  const paletteRing = `conic-gradient(${BOARD_COLORS.filter(
-    (swatch) => swatch.group === "classroom",
-  )
-    .map((swatch) => swatch.hex)
-    .join(", ")}, ${BOARD_COLORS[0].hex})`;
+  // The crayon colors only: a white slice would read as a gap in the ring.
+  const ringColors = BOARD_COLORS.filter(
+    (swatch) => swatch.group === "classroom" && swatch.id !== "white",
+  ).map((swatch) => swatch.hex);
+  const paletteRing = `conic-gradient(${ringColors.join(", ")}, ${ringColors[0]})`;
 
   // Match the browser's toolbar (where it has one) to the board.
   $effect(() => {

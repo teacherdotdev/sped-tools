@@ -10,13 +10,13 @@ import type {
 } from "#lib/types.ts";
 
 describe("a token board opened for the first time", () => {
-  it("has no reinforcer, five empty tokens and a blue board", () => {
+  it("has no reinforcer, five empty tokens and a white board", () => {
     const board = createTokenBoard({ storage: memoryStorage() });
 
     expect(board.board.reinforcer).toBeNull();
     expect(board.board.earned).toEqual([false, false, false, false, false]);
     expect(board.settings.tokenCount).toBe(5);
-    expect(board.settings.boardColor).toBe("blue");
+    expect(board.settings.boardColor).toBe("white");
     expect(board.completed).toBe(false);
   });
 
@@ -536,7 +536,7 @@ describe("broken or missing saved data", () => {
 
     expect(board.settings).toEqual({
       tokenCount: 5,
-      boardColor: "blue",
+      boardColor: "white",
       tokenEarnedSound: false,
       completedSound: true,
       language: "en",
@@ -779,7 +779,7 @@ describe("sounds", () => {
 
     expect(after.settings).toEqual({
       tokenCount: 3,
-      boardColor: "blue",
+      boardColor: "white",
       tokenEarnedSound: true,
       completedSound: true,
       language: "en",
@@ -891,7 +891,7 @@ describe("board color", () => {
     ["a number", 3],
     ["null", null],
     ["a list", ["red"]],
-  ])("falls back to blue for a saved %s", (_, saved) => {
+  ])("falls back to white for a saved %s", (_, saved) => {
     const board = createTokenBoard({
       storage: memoryStorage({
         "token-board:settings": JSON.stringify({
@@ -904,7 +904,7 @@ describe("board color", () => {
 
     expect(board.settings).toEqual({
       tokenCount: 4,
-      boardColor: "blue",
+      boardColor: "white",
       tokenEarnedSound: false,
       completedSound: false,
       language: "en",
@@ -1486,7 +1486,7 @@ describe("settings that don't touch the board", () => {
 
     expect(createTokenBoard({ storage }).settings).toEqual({
       tokenCount: 5,
-      boardColor: "blue",
+      boardColor: "white",
       tokenEarnedSound: false,
       completedSound: true,
       language: "es",

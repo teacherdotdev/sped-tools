@@ -10,17 +10,17 @@ import { contrastRatio } from "#lib/contrast.ts";
 import { DEFAULT_SETTINGS } from "#lib/types.ts";
 
 describe("the board color palette", () => {
-  it("has about 8 classroom colors and about 4 high-contrast colors", () => {
+  it("has about 9 classroom colors and about 4 high-contrast colors", () => {
     const classroom = BOARD_COLORS.filter((c) => c.group === "classroom");
     const highContrast = BOARD_COLORS.filter((c) => c.group === "highContrast");
 
-    expect(classroom.length).toBe(8);
+    expect(classroom.length).toBe(9);
     expect(highContrast.length).toBe(4);
   });
 
-  it("includes blue, the default board color", () => {
-    expect(DEFAULT_SETTINGS.boardColor).toBe("blue");
-    expect(isBoardColor("blue")).toBe(true);
+  it("includes white, the default board color", () => {
+    expect(DEFAULT_SETTINGS.boardColor).toBe("white");
+    expect(isBoardColor("white")).toBe(true);
   });
 
   it("gives every color a unique id, name and hex", () => {
@@ -58,6 +58,7 @@ describe("the board color palette", () => {
     }
     expect(whiteNeedsOutline(boardColorSwatch("neonYellow"))).toBe(true);
     expect(whiteNeedsOutline(boardColorSwatch("yellow"))).toBe(true);
+    expect(whiteNeedsOutline(boardColorSwatch("white"))).toBe(true);
     expect(whiteNeedsOutline(boardColorSwatch("blue"))).toBe(false);
     expect(whiteNeedsOutline(boardColorSwatch("black"))).toBe(false);
   });

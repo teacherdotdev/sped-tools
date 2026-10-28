@@ -107,7 +107,7 @@ export const STORAGE_KEYS = {
 
 export const DEFAULT_SETTINGS: Settings = {
   tokenCount: 5,
-  boardColor: "blue",
+  boardColor: "white",
   tokenEarnedSound: false,
   completedSound: true,
   language: "en",
