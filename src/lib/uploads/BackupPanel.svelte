@@ -247,8 +247,8 @@
       Other devices, browsers and Home Screen apps each have their own storage.
     </li>
     <li>
-      Clearing Safari's website data deletes your photos and board. Safari may
-      also clear sites that haven't been opened in a while.
+      Clearing your browser's website data deletes your photos and board. Your
+      browser may also clear sites that haven't been opened in a while.
     </li>
     <li>
       Restoring adds the backup's photos to these, and asks before replacing the

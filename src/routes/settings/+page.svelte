@@ -184,8 +184,7 @@
           <div>
             <h3 id="token-count-title" class="font-semibold">Tokens</h3>
             <p class="text-sm text-slate-600">
-              How many the student works toward. Changing it empties every
-              token.
+              How many the student works toward.
             </p>
           </div>
           <!-- Every count is one tap away: 5 a row on a phone, all 10 in one row wider up. -->
