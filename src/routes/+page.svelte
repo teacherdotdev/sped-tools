@@ -78,10 +78,51 @@
 >
   <h1 class="sr-only">Token board</h1>
 
-  <!-- The teacher.dev logo menu, small in the top-left corner, on the same quiet
-       disc as the teacher controls so it reads on every board color. -->
-  <div class="flex h-11 shrink-0 items-center">
+  <!-- Top bar: the teacher.dev logo menu on the left, on the same quiet disc as the
+       teacher controls so it reads on every board color; the controls on the right. -->
+  <div class="flex h-11 shrink-0 items-center justify-between">
     <BrandMenu buttonClass={logoDisc} />
+
+    <!-- Teacher controls, top right: small and quiet so students leave them alone. -->
+    <nav class="flex items-center gap-2" aria-label="Board">
+      <button
+        type="button"
+        class="{control} w-11 justify-center"
+        aria-label="Board color: {color.name}"
+        title="Board color"
+        aria-haspopup="dialog"
+        aria-expanded={paletteOpen}
+        onclick={() => (paletteOpen = true)}
+      >
+        <!-- The current color inside a thin ring of the palette, so it reads as "colors". -->
+        <span
+          class="flex size-6 items-center justify-center rounded-full"
+          style:background-image={paletteRing}
+          aria-hidden="true"
+        >
+          <span
+            class="size-4 rounded-full ring-1 ring-current/60"
+            style:background-color={color.hex}
+          ></span>
+        </span>
+      </button>
+      <button
+        type="button"
+        class="{control} gap-1.5 px-4"
+        onclick={() => app.clear()}
+      >
+        <Icon name="trash" class="size-5" />
+        Clear
+      </button>
+      <a
+        href={resolve("/settings")}
+        class="{control} w-11 justify-center"
+        aria-label="Settings"
+        title="Settings"
+      >
+        <Icon name="gear" class="size-5" />
+      </a>
+    </nav>
   </div>
 
   <!-- Main row: what the student is working for. Stacks in portrait. -->
@@ -133,47 +174,6 @@
     {/each}
   </div>
   <p class="sr-only" role="status">{app.completed ? "Completed" : ""}</p>
-
-  <!-- Teacher controls: small and quiet so students leave them alone. -->
-  <nav class="flex shrink-0 items-center justify-end gap-2" aria-label="Board">
-    <button
-      type="button"
-      class="{control} w-11 justify-center"
-      aria-label="Board color: {color.name}"
-      title="Board color"
-      aria-haspopup="dialog"
-      aria-expanded={paletteOpen}
-      onclick={() => (paletteOpen = true)}
-    >
-      <!-- The current color inside a thin ring of the palette, so it reads as "colors". -->
-      <span
-        class="flex size-6 items-center justify-center rounded-full"
-        style:background-image={paletteRing}
-        aria-hidden="true"
-      >
-        <span
-          class="size-4 rounded-full ring-1 ring-current/60"
-          style:background-color={color.hex}
-        ></span>
-      </span>
-    </button>
-    <button
-      type="button"
-      class="{control} gap-1.5 px-4"
-      onclick={() => app.clear()}
-    >
-      <Icon name="trash" class="size-5" />
-      Clear
-    </button>
-    <a
-      href={resolve("/settings")}
-      class="{control} w-11 justify-center"
-      aria-label="Settings"
-      title="Settings"
-    >
-      <Icon name="gear" class="size-5" />
-    </a>
-  </nav>
 </main>
 
 {#if pickerOpen}
