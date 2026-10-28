@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BOARD_COLORS } from "#lib/boardColors.ts";
 import type { Sound } from "#lib/sounds.ts";
 import { createTokenBoard } from "#lib/state.svelte.ts";
-import type { BoardColor } from "#lib/types.ts";
+import type { BoardColor, SymbolRef } from "#lib/types.ts";
 
 describe("a token board opened for the first time", () => {
   it("has no reinforcer, five empty tokens and a blue board", () => {
@@ -304,6 +304,8 @@ describe("reloading", () => {
       boardColor: "blue",
       tokenEarnedSound: false,
       completedSound: true,
+      language: "en",
+      appearance: { skin: "light", hair: "brown" },
     });
   });
 });
@@ -410,6 +412,8 @@ describe("broken or missing saved data", () => {
       boardColor: "blue",
       tokenEarnedSound: false,
       completedSound: true,
+      language: "en",
+      appearance: { skin: "light", hair: "brown" },
     });
     expect(board.board.earned).toHaveLength(5);
   });
@@ -650,6 +654,8 @@ describe("sounds", () => {
       boardColor: "blue",
       tokenEarnedSound: true,
       completedSound: true,
+      language: "en",
+      appearance: { skin: "light", hair: "brown" },
     });
   });
 
@@ -772,6 +778,8 @@ describe("board color", () => {
       boardColor: "blue",
       tokenEarnedSound: false,
       completedSound: false,
+      language: "en",
+      appearance: { skin: "light", hair: "brown" },
     });
   });
 
@@ -802,6 +810,8 @@ describe("board color", () => {
         boardColor: "black",
         tokenEarnedSound: true,
         completedSound: false,
+        language: "en",
+        appearance: { skin: "light", hair: "brown" },
       });
     }
     expect(sounds.played).toEqual([]);
@@ -860,6 +870,397 @@ describe("storage that fails (e.g. private browsing)", () => {
     expect(board.board.earned).toEqual([true, false, false, false, false]);
   });
 });
+
+describe("choosing a reinforcer", () => {
+  it("shows the chosen symbol and its word", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+
+    board.setReinforcer(bubbles);
+
+    expect(board.board.reinforcer).toEqual(bubbles);
+  });
+
+  it("keeps the earned tokens", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setReinforcer(bubbles);
+    for (const i of [0, 2]) board.toggleToken(i);
+
+    board.setReinforcer(ipad);
+
+    expect(board.board.reinforcer).toEqual(ipad);
+    expect(board.board.earned).toEqual([true, false, true, false, false]);
+  });
+
+  it("keeps a completed board completed", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
+
+    board.setReinforcer(ipad);
+
+    expect(board.completed).toBe(true);
+  });
+
+  it("requests no sound", () => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage: memoryStorage(), sounds });
+    for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
+    sounds.played.length = 0;
+
+    board.setReinforcer(ipad);
+    board.setLabel("tablet");
+    board.toggleFavorite(ipad);
+
+    expect(sounds.played).toEqual([]);
+  });
+
+  it("brings back the reinforcer and its word after a reload", () => {
+    const storage = memoryStorage();
+    const before = createTokenBoard({ storage });
+    before.setReinforcer(bubbles);
+    before.setLabel("Bluey");
+    before.toggleToken(1);
+
+    const after = createTokenBoard({ storage });
+
+    expect(after.board.reinforcer).toEqual({ ...bubbles, label: "Bluey" });
+    expect(after.board.earned).toEqual([false, true, false, false, false]);
+  });
+});
+
+describe("recents", () => {
+  it("are empty at first", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+
+    expect(board.recents).toEqual([]);
+    expect(board.favorites).toEqual([]);
+  });
+
+  it("list chosen reinforcers newest first", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+
+    board.setReinforcer(bubbles);
+    board.setReinforcer(ipad);
+    board.setReinforcer(snack);
+
+    expect(board.recents).toEqual([snack, ipad, bubbles]);
+  });
+
+  it("move a symbol chosen again to the front instead of listing it twice", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setReinforcer(bubbles);
+    board.setReinforcer(ipad);
+
+    board.setReinforcer({ ...bubbles, label: "blow bubbles" });
+
+    expect(board.recents).toEqual([
+      { ...bubbles, label: "blow bubbles" },
+      ipad,
+    ]);
+  });
+
+  it("list the same pictogram with a different skin or hair separately", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    const swing = { kind: "arasaac", id: 3001, label: "swing" } as const;
+
+    board.setReinforcer(swing);
+    board.setReinforcer({ ...swing, skin: "dark" });
+    board.setReinforcer({ ...swing, skin: "dark", hair: "black" });
+
+    expect(board.recents).toEqual([
+      { ...swing, skin: "dark", hair: "black" },
+      { ...swing, skin: "dark" },
+      swing,
+    ]);
+  });
+
+  it("keep at most 24, dropping the oldest", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+
+    for (let id = 1; id <= 30; id++) {
+      board.setReinforcer({ kind: "arasaac", id, label: `symbol ${id}` });
+    }
+
+    expect(board.recents).toHaveLength(24);
+    expect(board.recents[0]).toEqual({
+      kind: "arasaac",
+      id: 30,
+      label: "symbol 30",
+    });
+    expect(board.recents.at(-1)).toEqual({
+      kind: "arasaac",
+      id: 7,
+      label: "symbol 7",
+    });
+  });
+
+  it("survive a reload", () => {
+    const storage = memoryStorage();
+    const before = createTokenBoard({ storage });
+    before.setReinforcer(bubbles);
+    before.setReinforcer(ipad);
+
+    const after = createTokenBoard({ storage });
+
+    expect(after.recents).toEqual([ipad, bubbles]);
+  });
+});
+
+describe("favorites", () => {
+  it("can be starred, newest first", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+
+    board.toggleFavorite(bubbles);
+    board.toggleFavorite(ipad);
+
+    expect(board.favorites).toEqual([ipad, bubbles]);
+    expect(board.isFavorite(bubbles)).toBe(true);
+    expect(board.isFavorite(snack)).toBe(false);
+  });
+
+  it("can be unstarred", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.toggleFavorite(bubbles);
+    board.toggleFavorite(ipad);
+
+    board.toggleFavorite(bubbles);
+
+    expect(board.favorites).toEqual([ipad]);
+    expect(board.isFavorite(bubbles)).toBe(false);
+  });
+
+  it("match a symbol whatever its word", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.toggleFavorite(bubbles);
+
+    expect(board.isFavorite({ ...bubbles, label: "blow" })).toBe(true);
+    expect(board.isFavorite({ ...bubbles, skin: "tan" })).toBe(false);
+  });
+
+  it("have no limit", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+
+    for (let id = 1; id <= 40; id++) {
+      board.toggleFavorite({ kind: "arasaac", id, label: "" });
+    }
+
+    expect(board.favorites).toHaveLength(40);
+  });
+
+  it("are not changed by choosing a reinforcer", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+
+    board.setReinforcer(bubbles);
+
+    expect(board.favorites).toEqual([]);
+  });
+
+  it("survive a reload", () => {
+    const storage = memoryStorage();
+    const before = createTokenBoard({ storage });
+    before.toggleFavorite(bubbles);
+    before.toggleFavorite(ipad);
+    before.toggleFavorite(snack);
+    before.toggleFavorite(ipad);
+
+    const after = createTokenBoard({ storage });
+
+    expect(after.favorites).toEqual([snack, bubbles]);
+    expect(after.isFavorite(snack)).toBe(true);
+  });
+});
+
+describe("editing the reinforcer's word", () => {
+  it("changes the word under the symbol, trimmed", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setReinforcer(ipad);
+
+    board.setLabel("  Bluey  ");
+
+    expect(board.board.reinforcer).toEqual({ ...ipad, label: "Bluey" });
+  });
+
+  it("can clear the word so none is shown", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setReinforcer(ipad);
+
+    board.setLabel("   ");
+
+    expect(board.board.reinforcer).toEqual({ ...ipad, label: "" });
+  });
+
+  it("keeps at most 40 characters", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setReinforcer(ipad);
+
+    board.setLabel("a".repeat(50));
+
+    expect(board.board.reinforcer?.label).toBe("a".repeat(40));
+  });
+
+  it("keeps the earned tokens", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setReinforcer(ipad);
+    for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
+
+    board.setLabel("tablet");
+
+    expect(board.completed).toBe(true);
+  });
+
+  it("updates the same symbol in recents and favorites", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setReinforcer(bubbles);
+    board.setReinforcer(ipad);
+    board.toggleFavorite(ipad);
+    board.toggleFavorite(bubbles);
+
+    board.setLabel("Bluey");
+
+    expect(board.recents).toEqual([{ ...ipad, label: "Bluey" }, bubbles]);
+    expect(board.favorites).toEqual([bubbles, { ...ipad, label: "Bluey" }]);
+  });
+
+  it("leaves the same pictogram with a different skin alone", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    const tan = { ...bubbles, skin: "tan" } as const;
+    board.toggleFavorite(tan);
+    board.setReinforcer(bubbles);
+
+    board.setLabel("pop");
+
+    expect(board.favorites).toEqual([tan]);
+  });
+
+  it("keeps the new word in recents and favorites after a reload", () => {
+    const storage = memoryStorage();
+    const before = createTokenBoard({ storage });
+    before.setReinforcer(ipad);
+    before.toggleFavorite(ipad);
+    before.setLabel("tablet");
+
+    const after = createTokenBoard({ storage });
+
+    expect(after.recents).toEqual([{ ...ipad, label: "tablet" }]);
+    expect(after.favorites).toEqual([{ ...ipad, label: "tablet" }]);
+  });
+
+  it("does nothing before a reinforcer is chosen", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+
+    board.setLabel("Bluey");
+
+    expect(board.board.reinforcer).toBeNull();
+  });
+});
+
+describe("broken saved recents and favorites", () => {
+  it.each([
+    ["garbage JSON", "{nope"],
+    ["a non-list", JSON.stringify({ kind: "arasaac", id: 1 })],
+    ["null", "null"],
+  ])("start empty for %s", (_, saved) => {
+    const board = createTokenBoard({
+      storage: memoryStorage({
+        "token-board:recents": saved,
+        "token-board:favorites": saved,
+      }),
+    });
+
+    expect(board.recents).toEqual([]);
+    expect(board.favorites).toEqual([]);
+  });
+
+  it("drop invalid and repeated entries and keep the rest", () => {
+    const saved = JSON.stringify([
+      bubbles,
+      { kind: "emoji", id: 1, label: "x" },
+      "ipad",
+      { kind: "arasaac", id: "7", label: "" },
+      { ...bubbles, label: "again" },
+      { kind: "arasaac", id: 9, skin: "green" },
+      ipad,
+    ]);
+    const board = createTokenBoard({
+      storage: memoryStorage({
+        "token-board:recents": saved,
+        "token-board:favorites": saved,
+      }),
+    });
+
+    const repaired = [bubbles, { kind: "arasaac", id: 9, label: "" }, ipad];
+    expect(board.recents).toEqual(repaired);
+    expect(board.favorites).toEqual(repaired);
+  });
+
+  it("keep at most 24 saved recents", () => {
+    const saved = JSON.stringify(
+      Array.from({ length: 30 }, (_, i) => ({
+        kind: "arasaac",
+        id: i + 1,
+        label: "",
+      })),
+    );
+    const board = createTokenBoard({
+      storage: memoryStorage({ "token-board:recents": saved }),
+    });
+
+    expect(board.recents).toHaveLength(24);
+    expect(board.recents[0].id).toBe(1);
+  });
+});
+
+describe("symbol search settings", () => {
+  it("search in English with ARASAAC's own skin and hair by default", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+
+    expect(board.settings.language).toBe("en");
+    expect(board.settings.appearance).toEqual({ skin: "light", hair: "brown" });
+  });
+
+  it("bring back a saved language and appearance", () => {
+    const board = createTokenBoard({
+      storage: memoryStorage({
+        "token-board:settings": JSON.stringify({
+          language: "es",
+          appearance: { skin: "deep", hair: "black" },
+        }),
+      }),
+    });
+
+    expect(board.settings.language).toBe("es");
+    expect(board.settings.appearance).toEqual({ skin: "deep", hair: "black" });
+  });
+
+  it("repair an unknown language and appearance", () => {
+    const board = createTokenBoard({
+      storage: memoryStorage({
+        "token-board:settings": JSON.stringify({
+          language: "fr",
+          appearance: { skin: "green", hair: "black" },
+        }),
+      }),
+    });
+
+    expect(board.settings.language).toBe("en");
+    expect(board.settings.appearance).toEqual({ skin: "light", hair: "black" });
+  });
+});
+
+const bubbles = {
+  kind: "arasaac",
+  id: 2349,
+  label: "bubbles",
+} satisfies SymbolRef;
+const ipad = {
+  kind: "arasaac",
+  id: 31417,
+  label: "iPad",
+} satisfies SymbolRef;
+const snack = {
+  kind: "arasaac",
+  id: 4610,
+  label: "snack",
+} satisfies SymbolRef;
 
 /** A sound player stand-in that records which sounds were requested, in order. */
 function recordingSounds() {

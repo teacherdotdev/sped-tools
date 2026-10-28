@@ -1,9 +1,13 @@
 // The board state module: the one token board and its settings, as reactive state
 // (Svelte 5 runes) saved to localStorage.
 //
+// It also keeps the teacher's recent and favorite symbols, which the symbol picker
+// reads through the small `SymbolLibrary` interface (see types.ts).
+//
 // Everything it needs from the outside world is passed in (`TokenBoardDeps`), so tests
 // can run it in node with an in-memory storage stand-in and a sound recorder. The app
 // uses the single `app` instance at the bottom of this file.
+import { pictogramLook } from "#lib/arasaac/appearance.ts";
 import { isBoardColor } from "#lib/boardColors.ts";
 import {
   createWebAudioPlayer,
@@ -13,13 +17,18 @@ import {
 import {
   DEFAULT_SETTINGS,
   HAIR_COLORS,
+  LANGUAGES,
+  MAX_LABEL_LENGTH,
+  MAX_RECENTS,
   MAX_TOKENS,
   MIN_TOKENS,
   SKIN_TONES,
   STORAGE_KEYS,
+  symbolKey,
   type Board,
   type BoardColor,
   type Settings,
+  type SymbolLibrary,
   type SymbolRef,
 } from "#lib/types.ts";
 
@@ -63,12 +72,13 @@ function toSymbolRef(value: unknown): SymbolRef | null {
     typeof value.id === "number" &&
     Number.isFinite(value.id)
   ) {
+    // Unknown colors are dropped, and so are ARASAAC's defaults, so the same
+    // picture always has the same `symbolKey`.
     return {
       kind: "arasaac",
       id: value.id,
       label,
-      ...(isOneOf(SKIN_TONES, value.skin) && { skin: value.skin }),
-      ...(isOneOf(HAIR_COLORS, value.hair) && { hair: value.hair }),
+      ...pictogramLook(value.skin, value.hair),
     };
   }
   if (value.kind === "upload" && typeof value.id === "string" && value.id) {
@@ -86,6 +96,7 @@ function toTokenCount(value: unknown): number {
 
 function toSettings(value: unknown): Settings {
   const raw = isRecord(value) ? value : {};
+  const appearance = isRecord(raw.appearance) ? raw.appearance : {};
   return {
     tokenCount: toTokenCount(raw.tokenCount),
     boardColor: isBoardColor(raw.boardColor)
@@ -99,7 +110,42 @@ function toSettings(value: unknown): Settings {
       typeof raw.completedSound === "boolean"
         ? raw.completedSound
         : DEFAULT_SETTINGS.completedSound,
+    language: isOneOf(LANGUAGES, raw.language)
+      ? raw.language
+      : DEFAULT_SETTINGS.language,
+    appearance: {
+      skin: isOneOf(SKIN_TONES, appearance.skin)
+        ? appearance.skin
+        : DEFAULT_SETTINGS.appearance.skin,
+      hair: isOneOf(HAIR_COLORS, appearance.hair)
+        ? appearance.hair
+        : DEFAULT_SETTINGS.appearance.hair,
+    },
   };
+}
+
+/** Valid symbols only, each once (by `symbolKey`), keeping the first of each. */
+function toSymbolList(value: unknown, max = Infinity): SymbolRef[] {
+  if (!Array.isArray(value)) return [];
+  // A plain Set used only while parsing; never reactive state.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const seen = new Set<string>();
+  const list: SymbolRef[] = [];
+  for (const item of value) {
+    const ref = toSymbolRef(item);
+    if (!ref) continue;
+    const key = symbolKey(ref);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    list.push(ref);
+    if (list.length >= max) break;
+  }
+  return list;
+}
+
+/** A word as shown under a symbol: trimmed, at most `MAX_LABEL_LENGTH` characters. */
+function toLabel(word: string): string {
+  return word.trim().slice(0, MAX_LABEL_LENGTH);
 }
 
 function emptyTokens(tokenCount: number): boolean[] {
@@ -149,7 +195,7 @@ function save(storage: KeyValueStorage | null, key: string, value: unknown) {
 
 // ---------------------------------------------------------------------------
 
-export class TokenBoard {
+export class TokenBoard implements SymbolLibrary {
   readonly #storage: KeyValueStorage | null;
   readonly #sounds: SoundPlayer | null;
 
@@ -157,8 +203,15 @@ export class TokenBoard {
   settings = $state.raw<Settings>(DEFAULT_SETTINGS);
   /** Read-only from outside: change it through the actions below. */
   board = $state.raw<Board>({ reinforcer: null, earned: [] });
+  /** Recently chosen reinforcers, newest first, at most `MAX_RECENTS`. Read-only from outside. */
+  recents = $state.raw<readonly SymbolRef[]>([]);
+  /** Starred symbols, newest first. Read-only from outside. */
+  favorites = $state.raw<readonly SymbolRef[]>([]);
 
   #completed = $derived(this.board.earned.every(Boolean));
+  // Rebuilt whenever favorites change and never mutated, so a plain Set is enough.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  #favoriteKeys = $derived(new Set(this.favorites.map(symbolKey)));
 
   constructor({ storage, sounds = null }: TokenBoardDeps) {
     this.#storage = storage;
@@ -166,6 +219,12 @@ export class TokenBoard {
     this.settings = load(storage, STORAGE_KEYS.settings, toSettings);
     this.board = load(storage, STORAGE_KEYS.board, (value) =>
       toBoard(value, this.settings.tokenCount),
+    );
+    this.recents = load(storage, STORAGE_KEYS.recents, (value) =>
+      toSymbolList(value, MAX_RECENTS),
+    );
+    this.favorites = load(storage, STORAGE_KEYS.favorites, (value) =>
+      toSymbolList(value),
     );
   }
 
@@ -239,6 +298,61 @@ export class TokenBoard {
     this.#setSettings({ ...this.settings, completedSound: on });
   }
 
+  /**
+   * Show a symbol as the reinforcer and put it first in recents. Earned tokens (and a
+   * completed board) are kept, so a student who changes their mind loses nothing.
+   */
+  setReinforcer(ref: SymbolRef): void {
+    const clean = toSymbolRef(ref);
+    if (!clean) return;
+    const reinforcer = { ...clean, label: toLabel(clean.label) };
+    this.#setBoard({ ...this.board, reinforcer });
+    const key = symbolKey(reinforcer);
+    this.#setRecents(
+      [
+        reinforcer,
+        ...this.recents.filter((item) => symbolKey(item) !== key),
+      ].slice(0, MAX_RECENTS),
+    );
+  }
+
+  /**
+   * Change the word under the reinforcer (trimmed, at most 40 characters; empty shows
+   * no word). The same symbol in recents and favorites gets the new word too.
+   */
+  setLabel(word: string): void {
+    const { reinforcer } = this.board;
+    if (!reinforcer) return;
+    const label = toLabel(word);
+    this.#setBoard({ ...this.board, reinforcer: { ...reinforcer, label } });
+    const key = symbolKey(reinforcer);
+    const relabel = (list: readonly SymbolRef[]) =>
+      list.map((item) => (symbolKey(item) === key ? { ...item, label } : item));
+    if (this.recents.some((item) => symbolKey(item) === key)) {
+      this.#setRecents(relabel(this.recents));
+    }
+    if (this.isFavorite(reinforcer)) {
+      this.#setFavorites(relabel(this.favorites));
+    }
+  }
+
+  /** Whether this symbol (whatever its word) is starred. */
+  isFavorite(ref: SymbolRef): boolean {
+    return this.#favoriteKeys.has(symbolKey(ref));
+  }
+
+  /** Star a symbol (it goes first in favorites), or unstar it if it is starred. */
+  toggleFavorite(ref: SymbolRef): void {
+    const clean = toSymbolRef(ref);
+    if (!clean) return;
+    const key = symbolKey(clean);
+    this.#setFavorites(
+      this.isFavorite(clean)
+        ? this.favorites.filter((item) => symbolKey(item) !== key)
+        : [clean, ...this.favorites],
+    );
+  }
+
   #play(sound: Sound): void {
     try {
       this.#sounds?.play(sound);
@@ -255,6 +369,16 @@ export class TokenBoard {
   #setBoard(board: Board): void {
     this.board = board;
     save(this.#storage, STORAGE_KEYS.board, board);
+  }
+
+  #setRecents(recents: readonly SymbolRef[]): void {
+    this.recents = recents;
+    save(this.#storage, STORAGE_KEYS.recents, recents);
+  }
+
+  #setFavorites(favorites: readonly SymbolRef[]): void {
+    this.favorites = favorites;
+    save(this.#storage, STORAGE_KEYS.favorites, favorites);
   }
 }
 

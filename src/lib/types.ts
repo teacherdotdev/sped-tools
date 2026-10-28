@@ -31,6 +31,16 @@ export const HAIR_COLORS = [
 ] as const;
 export type HairColor = (typeof HAIR_COLORS)[number];
 
+/** How people in ARASAAC pictograms are colored. */
+export interface Appearance {
+  skin: SkinTone;
+  hair: HairColor;
+}
+
+/** Language used for ARASAAC symbol search and keywords. */
+export const LANGUAGES = ["en", "es"] as const;
+export type Language = (typeof LANGUAGES)[number];
+
 /** A symbol used as the reinforcer, or kept in recents or favorites. */
 export type SymbolRef =
   | {
@@ -46,7 +56,7 @@ export type SymbolRef =
     }
   | {
       kind: "upload";
-      /** Id of the image record in the browser database. */
+      /** Id of the photo record in the browser database (added in a later ticket). */
       id: string;
       /** Word shown under the symbol. Starts as the upload's name; teacher may edit. */
       label: string;
@@ -68,15 +78,26 @@ export interface Settings {
   tokenEarnedSound: boolean;
   /** Play a rising chime when the board is completed. */
   completedSound: boolean;
+  /** Language used for ARASAAC symbol search and keywords. */
+  language: Language;
+  /** Skin and hair color a symbol search starts with (changeable per search). */
+  appearance: Appearance;
 }
 
 export const MIN_TOKENS = 1;
 export const MAX_TOKENS = 10;
 
+/** Most symbols kept in recents (newest first). Favorites have no limit. */
+export const MAX_RECENTS = 24;
+/** Longest word shown under a symbol. */
+export const MAX_LABEL_LENGTH = 40;
+
 /** Keys for small JSON state in localStorage. Prefixed so first-then can share a device. */
 export const STORAGE_KEYS = {
   board: "token-board:board",
   settings: "token-board:settings",
+  recents: "token-board:recents",
+  favorites: "token-board:favorites",
 } as const;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -84,4 +105,34 @@ export const DEFAULT_SETTINGS: Settings = {
   boardColor: "blue",
   tokenEarnedSound: false,
   completedSound: true,
+  language: "en",
+  // ARASAAC's own default drawing colors.
+  appearance: { skin: "light", hair: "brown" },
 };
+
+/**
+ * Key identifying a symbol regardless of its word (for de-duping recents/favorites).
+ * A pictogram recolored with a different skin or hair is a different symbol.
+ */
+export function symbolKey(ref: SymbolRef): string {
+  let key = `${ref.kind}:${ref.id}`;
+  if (ref.kind === "arasaac") {
+    if (ref.skin) key += `:skin-${ref.skin}`;
+    if (ref.hair) key += `:hair-${ref.hair}`;
+  }
+  return key;
+}
+
+/**
+ * The teacher's saved symbols, as the symbol picker sees them. The picker is given
+ * this rather than reaching into the board state, so it can be copied between apps.
+ */
+export interface SymbolLibrary {
+  /** Recently chosen symbols, newest first. */
+  readonly recents: readonly SymbolRef[];
+  /** Starred symbols, newest first. */
+  readonly favorites: readonly SymbolRef[];
+  isFavorite(ref: SymbolRef): boolean;
+  /** Star a symbol, or unstar it if it is already a favorite. */
+  toggleFavorite(ref: SymbolRef): void;
+}

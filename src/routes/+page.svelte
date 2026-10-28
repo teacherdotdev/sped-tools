@@ -7,8 +7,10 @@
   } from "#lib/boardColors.ts";
   import BoardColorPicker from "#lib/components/BoardColorPicker.svelte";
   import Icon from "#lib/components/Icon.svelte";
+  import LabelEditor from "#lib/components/LabelEditor.svelte";
   import Modal from "#lib/components/Modal.svelte";
   import Reinforcer from "#lib/components/Reinforcer.svelte";
+  import SymbolPicker from "#lib/components/SymbolPicker.svelte";
   import Token from "#lib/components/Token.svelte";
   import { app } from "#lib/state.svelte.ts";
 
@@ -17,6 +19,8 @@
   /** On very light boards the white tokens and card get a thin outline. */
   const outlined = $derived(whiteNeedsOutline(color));
   let paletteOpen = $state(false);
+  let pickerOpen = $state(false);
+  let wordEditorOpen = $state(false);
   const paletteRing = `conic-gradient(${BOARD_COLORS.filter(
     (swatch) => swatch.group === "classroom",
   )
@@ -91,6 +95,8 @@
           reinforcer={app.board.reinforcer}
           completed={app.completed}
           {outlined}
+          onpick={() => (pickerOpen = true)}
+          oneditword={() => (wordEditorOpen = true)}
         />
       </section>
     </div>
@@ -155,6 +161,32 @@
     </a>
   </nav>
 </main>
+
+{#if pickerOpen}
+  <SymbolPicker
+    title="Choose a reinforcer"
+    library={app}
+    language={app.settings.language}
+    defaultAppearance={app.settings.appearance}
+    onselect={(ref) => {
+      app.setReinforcer(ref);
+      pickerOpen = false;
+    }}
+    onclose={() => (pickerOpen = false)}
+  />
+{/if}
+
+{#if wordEditorOpen && app.board.reinforcer}
+  <LabelEditor
+    title="Word under the reinforcer"
+    symbol={app.board.reinforcer}
+    onsave={(word) => {
+      app.setLabel(word);
+      wordEditorOpen = false;
+    }}
+    onclose={() => (wordEditorOpen = false)}
+  />
+{/if}
 
 {#if paletteOpen}
   <Modal title="Board color" size="small" onclose={() => (paletteOpen = false)}>
