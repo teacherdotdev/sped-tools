@@ -56,7 +56,7 @@ export type SymbolRef =
     }
   | {
       kind: "upload";
-      /** Id of the photo record in the browser database (added in a later ticket). */
+      /** Id of the photo's `UploadRecord` in the browser database (`#lib/uploads/db.ts`). */
       id: string;
       /** Word shown under the symbol. Starts as the upload's name; teacher may edit. */
       label: string;
@@ -141,4 +141,19 @@ export interface SymbolLibrary {
   isFavorite(ref: SymbolRef): boolean;
   /** Star a symbol, or unstar it if it is already a favorite. */
   toggleFavorite(ref: SymbolRef): void;
+  /**
+   * A photo was deleted from this device: take it off the board and out of recents
+   * and favorites.
+   */
+  forgetUpload(id: string): void;
+}
+
+/** A photo or image the teacher added, as stored in the browser database. */
+export interface UploadRecord {
+  id: string;
+  /** The photo's name, e.g. "Mom" or "trampoline": its word when it is chosen. */
+  name: string;
+  /** Resized image (JPEG or PNG), at most 512px on the long edge. */
+  blob: Blob;
+  createdAt: number;
 }

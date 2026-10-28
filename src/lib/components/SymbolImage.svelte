@@ -1,13 +1,17 @@
 <!--
   Renders a SymbolRef's picture: an ARASAAC pictogram or a photo from this device.
   With `lineArt`, pictograms are drawn as bright lines for the high-contrast board.
-  Pictograms with a non-default skin or hair color come from `#lib/arasaac/saved`.
-  Photos aren't stored yet (a later ticket adds them), so a photo shows the gentle
-  "not on this device" placeholder; see `loadPhoto` below.
+  Pictograms with a non-default skin or hair color come from `#lib/arasaac/saved`;
+  photos come from the uploads database (`#lib/uploads/db.ts`). A photo that isn't on
+  this device (deleted, or a board restored without its photos) shows a gentle
+  placeholder instead of a broken image. Photos are never line art: in high contrast
+  they sit on a white mat, so dark lines on a transparent background still show on
+  the black card.
 -->
 <script lang="ts">
   import { lineArtUrl, pictogramUrl } from "#lib/arasaac/api.ts";
   import { recoloredUrl } from "#lib/arasaac/saved.ts";
+  import { uploadObjectUrl, uploadsVersion } from "#lib/uploads/db.ts";
   import type { SymbolRef } from "#lib/types.ts";
   import Icon from "./Icon.svelte";
 
@@ -22,17 +26,6 @@
     lineArt?: boolean;
     class?: string;
   } = $props();
-
-  /**
-   * Object URL of a photo stored on this device, or null when it isn't here.
-   * Seam for the photos ticket: use `uploadObjectUrl(id)` from the uploads database,
-   * and read `uploadsVersion()` in the effect below so renamed, replaced, deleted or
-   * restored photos are picked up.
-   */
-  function loadPhoto(id: string): Promise<string | null> {
-    void id;
-    return Promise.resolve(null);
-  }
 
   /** A photo, or a recolored pictogram (both loaded from this device when stored). */
   const madeHere = $derived(
@@ -51,7 +44,10 @@
     if (symbol.kind === "upload") {
       const id = symbol.id;
       key = `upload:${id}`;
-      load = () => loadPhoto(id);
+      load = () => uploadObjectUrl(id);
+      // Re-resolve when photos are renamed, replaced, deleted or restored, so a
+      // revoked object URL is never shown.
+      uploadsVersion();
     } else {
       const { id, skin, hair } = symbol;
       key = `arasaac:${id}:${skin}:${hair}`;
@@ -118,7 +114,10 @@
   <img
     {src}
     {alt}
-    class="h-full w-full object-contain select-none {className}"
+    class="h-full w-full object-contain select-none {lineArt &&
+    symbol.kind === 'upload'
+      ? 'rounded-[8%] bg-white p-[5%]'
+      : ''} {className}"
     draggable="false"
     onerror={() => (failedSrc = src)}
   />

@@ -402,6 +402,34 @@ export class TokenBoard implements SymbolLibrary {
     );
   }
 
+  /**
+   * Take a symbol off the board and out of recents and favorites, whatever its word,
+   * e.g. a photo deleted from this device. Earned tokens are kept, no sound is asked
+   * for, and other symbols are left as they are. The reinforcer card goes back to
+   * "Tap to choose".
+   */
+  forgetSymbol(ref: SymbolRef): void {
+    const clean = toSymbolRef(ref);
+    if (!clean) return;
+    const key = symbolKey(clean);
+    const matches = (item: SymbolRef) => symbolKey(item) === key;
+    const { reinforcer } = this.board;
+    if (reinforcer && matches(reinforcer)) {
+      this.#setBoard({ ...this.board, reinforcer: null });
+    }
+    if (this.recents.some(matches)) {
+      this.#setRecents(this.recents.filter((item) => !matches(item)));
+    }
+    if (this.favorites.some(matches)) {
+      this.#setFavorites(this.favorites.filter((item) => !matches(item)));
+    }
+  }
+
+  /** Forget a photo deleted from this device, by its id (see `forgetSymbol`). */
+  forgetUpload(id: string): void {
+    this.forgetSymbol({ kind: "upload", id, label: "" });
+  }
+
   #play(sound: Sound): void {
     try {
       this.#sounds?.play(sound);

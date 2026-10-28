@@ -1,10 +1,9 @@
 <!--
-  Full-screen sheet for choosing a symbol: Recent & Favorites or ARASAAC search.
-  It doesn't touch the board state: the teacher's saved symbols come in as a
-  `SymbolLibrary`, and search settings and the choice go through props. With
-  `lineArt` (high contrast) every pictogram is shown as the board will show it.
-  To add a tab (e.g. "My photos"), add it to `Tab`, `tabs` and `visited`, and add
-  its panel after the search panel.
+  Full-screen sheet for choosing a symbol: Recent & Favorites, ARASAAC search or
+  My photos. It doesn't touch the board state: the teacher's saved symbols come in
+  as a `SymbolLibrary` (which also forgets a deleted photo), and search settings and
+  the choice go through props. With `lineArt` (high contrast) every pictogram is
+  shown as the board will show it.
 -->
 <script lang="ts">
   import ArasaacSearch from "#lib/arasaac/ArasaacSearch.svelte";
@@ -16,11 +15,12 @@
     type SymbolLibrary,
     type SymbolRef,
   } from "#lib/types.ts";
+  import UploadPicker from "#lib/uploads/UploadPicker.svelte";
   import Icon, { type IconName } from "./Icon.svelte";
   import Modal from "./Modal.svelte";
   import SymbolImage from "./SymbolImage.svelte";
 
-  type Tab = "recent" | "search";
+  type Tab = "recent" | "search" | "photos";
 
   let {
     title,
@@ -48,6 +48,7 @@
   const tabs: { id: Tab; label: string; icon: IconName }[] = [
     { id: "recent", label: "Recent & Favorites", icon: "star" },
     { id: "search", label: "Search symbols", icon: "search" },
+    { id: "photos", label: "My photos", icon: "photo" },
   ];
 
   // Opens on Recent & Favorites when there is anything in it; otherwise on Search.
@@ -58,6 +59,7 @@
   let visited = $state<Record<Tab, boolean>>({
     recent: true,
     search: !hasSaved,
+    photos: false,
   });
   const tabButtons: Partial<Record<Tab, HTMLButtonElement>> = $state({});
 
@@ -171,6 +173,13 @@
             >
               <Icon name="search" class="size-5" /> Search symbols
             </button>
+            <button
+              type="button"
+              class="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-accent px-5 font-semibold text-accent-dark"
+              onclick={() => show("photos", true)}
+            >
+              <Icon name="photo" class="size-5" /> My photos
+            </button>
           </div>
         </div>
       {:else}
@@ -214,6 +223,18 @@
     >
       {#if visited.search}
         <ArasaacSearch {language} {defaultAppearance} {lineArt} {onselect} />
+      {/if}
+    </div>
+
+    <div
+      id="picker-panel-photos"
+      role="tabpanel"
+      aria-labelledby="picker-tab-photos"
+      class="p-4"
+      hidden={tab !== "photos"}
+    >
+      {#if visited.photos}
+        <UploadPicker {onselect} onforget={(id) => library.forgetUpload(id)} />
       {/if}
     </div>
   </div>

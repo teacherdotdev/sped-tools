@@ -1471,6 +1471,150 @@ describe("clearing recents", () => {
   });
 });
 
+describe("a photo on this device", () => {
+  it("can be the reinforcer and is still there after a reload", () => {
+    const storage = memoryStorage();
+    const before = createTokenBoard({ storage });
+
+    before.setReinforcer(trampoline);
+
+    const after = createTokenBoard({ storage });
+    expect(after.board.reinforcer).toEqual(trampoline);
+    expect(after.recents).toEqual([trampoline]);
+  });
+});
+
+describe("forgetting a deleted photo", () => {
+  it("takes it off the board, leaving the tap-to-choose card", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setReinforcer(trampoline);
+
+    board.forgetUpload(trampoline.id);
+
+    expect(board.board.reinforcer).toBeNull();
+  });
+
+  it("keeps the earned tokens", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setReinforcer(trampoline);
+    board.toggleToken(0);
+    board.toggleToken(3);
+
+    board.forgetUpload(trampoline.id);
+
+    expect(board.board.earned).toEqual([true, false, false, true, false]);
+  });
+
+  it("keeps a completed board completed, without a sound", () => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage: memoryStorage(), sounds });
+    board.setReinforcer(trampoline);
+    for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
+    sounds.played.length = 0;
+
+    board.forgetUpload(trampoline.id);
+
+    expect(board.completed).toBe(true);
+    expect(sounds.played).toEqual([]);
+  });
+
+  it("removes it from recents and favorites, whatever its word", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setReinforcer(trampoline);
+    board.setLabel("jump");
+    board.toggleFavorite(trampoline);
+
+    board.forgetUpload(trampoline.id);
+
+    expect(board.recents).toEqual([]);
+    expect(board.favorites).toEqual([]);
+  });
+
+  it("leaves other photos and pictograms alone", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setReinforcer(bubbles);
+    board.setReinforcer(mom);
+    board.setReinforcer(trampoline);
+    board.toggleFavorite(mom);
+    board.toggleFavorite(ipad);
+    board.toggleFavorite(trampoline);
+    board.setReinforcer(mom);
+
+    board.forgetUpload(trampoline.id);
+
+    expect(board.board.reinforcer).toEqual(mom);
+    expect(board.recents).toEqual([mom, bubbles]);
+    expect(board.favorites).toEqual([ipad, mom]);
+  });
+
+  it("leaves a pictogram whose number matches the photo's id alone", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    const photo = { kind: "upload", id: "2349", label: "my bubbles" } as const;
+    board.toggleFavorite(photo);
+    board.setReinforcer(bubbles);
+
+    board.forgetUpload("2349");
+
+    expect(board.board.reinforcer).toEqual(bubbles);
+    expect(board.recents).toEqual([bubbles]);
+    expect(board.favorites).toEqual([]);
+  });
+
+  it("is remembered after a reload", () => {
+    const storage = memoryStorage();
+    const before = createTokenBoard({ storage });
+    before.setReinforcer(mom);
+    before.setReinforcer(trampoline);
+    before.toggleFavorite(trampoline);
+    before.toggleToken(1);
+
+    before.forgetUpload(trampoline.id);
+
+    const after = createTokenBoard({ storage });
+    expect(after.board.reinforcer).toBeNull();
+    expect(after.board.earned).toEqual([false, true, false, false, false]);
+    expect(after.recents).toEqual([mom]);
+    expect(after.favorites).toEqual([]);
+  });
+
+  it("can also be given the photo as a symbol", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setReinforcer(trampoline);
+    board.toggleFavorite(trampoline);
+
+    board.forgetSymbol({ ...trampoline, label: "old name" });
+
+    expect(board.board.reinforcer).toBeNull();
+    expect(board.recents).toEqual([]);
+    expect(board.favorites).toEqual([]);
+  });
+
+  it("changes nothing for a photo that isn't used", () => {
+    const storage = memoryStorage();
+    const board = createTokenBoard({ storage });
+    board.setReinforcer(mom);
+    board.toggleFavorite(mom);
+    board.toggleToken(0);
+
+    board.forgetUpload("not-used");
+
+    expect(board.board.reinforcer).toEqual(mom);
+    expect(board.board.earned).toEqual([true, false, false, false, false]);
+    expect(board.recents).toEqual([mom]);
+    expect(board.favorites).toEqual([mom]);
+  });
+
+  it("keeps working when saving fails", () => {
+    const board = createTokenBoard({ storage: brokenStorage() });
+    board.setReinforcer(trampoline);
+
+    board.forgetUpload(trampoline.id);
+
+    expect(board.board.reinforcer).toBeNull();
+    expect(board.recents).toEqual([]);
+  });
+});
+
 const bubbles = {
   kind: "arasaac",
   id: 2349,
@@ -1485,6 +1629,17 @@ const snack = {
   kind: "arasaac",
   id: 4610,
   label: "snack",
+} satisfies SymbolRef;
+
+const trampoline = {
+  kind: "upload",
+  id: "4f7c1a52-0d3e-4b8a-9c61-2e5f8a7b9d10",
+  label: "trampoline",
+} satisfies SymbolRef;
+const mom = {
+  kind: "upload",
+  id: "a1b2c3d4-0000-4000-8000-000000000001",
+  label: "Mom",
 } satisfies SymbolRef;
 
 /** A sound player stand-in that records which sounds were requested, in order. */
