@@ -1,5 +1,6 @@
 <!--
-  The board color swatches, in their two groups (classroom colors, then high contrast).
+  The board color swatches, in their two groups (classroom colors, then high contrast,
+  the only one with a visible heading).
   Used by the palette pop-up on the board and by the Board section of settings. Each
   swatch is a button named for its color; the current color is pressed and ticked.
 -->
@@ -30,14 +31,23 @@
 
 <div class="flex flex-col {size === 'large' ? 'gap-5' : 'gap-4'}">
   {#each BOARD_COLOR_GROUPS as group (group.id)}
+    <!-- Only high contrast gets a visible heading; the classroom colors come first
+         and need no title, so screen readers get theirs from aria-label. -->
+    {@const titled = group.id === "highContrast"}
     <div
       role="group"
-      aria-labelledby="{groupId}-{group.id}"
+      aria-labelledby={titled ? `${groupId}-${group.id}` : undefined}
+      aria-label={titled ? undefined : group.title}
       class="flex flex-col gap-2"
     >
-      <p id="{groupId}-{group.id}" class="text-sm font-semibold text-slate-600">
-        {group.title}
-      </p>
+      {#if titled}
+        <p
+          id="{groupId}-{group.id}"
+          class="text-sm font-semibold text-slate-600"
+        >
+          {group.title}
+        </p>
+      {/if}
       <!-- Four a row (all in one row on wider settings), so rows come out even. -->
       <div
         class={size === "large"
