@@ -1,19 +1,11 @@
 <svelte:head>
-	<title>Digital Token Board</title>
-	<meta name="description" content="A digital token board for classrooms." />
+  <title>Token Board</title>
 </svelte:head>
 
-<main>
-	<h1>Digital Token Board</h1>
-	<p>Coming soon.</p>
+<!-- Placeholder: the token board itself is built in a later ticket. -->
+<main
+  class="flex min-h-screen-safe flex-col items-center justify-center gap-4 bg-board-bg p-6 text-center"
+>
+  <h1 class="text-4xl font-bold">Token Board</h1>
+  <p class="text-lg text-slate-600">The token board is coming soon.</p>
 </main>
-
-<style>
-	main {
-		max-width: 40rem;
-		margin: 4rem auto;
-		padding: 0 1rem;
-		font-family: system-ui, sans-serif;
-		text-align: center;
-	}
-</style>
