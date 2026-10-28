@@ -99,6 +99,138 @@ describe("Clear", () => {
   });
 });
 
+describe("changing the token count", () => {
+  it("shows that many empty tokens", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+
+    board.setTokenCount(8);
+
+    expect(board.settings.tokenCount).toBe(8);
+    expect(board.board.earned).toEqual(Array(8).fill(false));
+  });
+
+  it("empties every earned token", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    for (const i of [0, 2, 3]) board.toggleToken(i);
+
+    board.setTokenCount(3);
+
+    expect(board.board.earned).toEqual([false, false, false]);
+    expect(board.completed).toBe(false);
+  });
+
+  it("ends a completed board", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
+
+    board.setTokenCount(6);
+
+    expect(board.completed).toBe(false);
+    expect(board.board.earned).toEqual(Array(6).fill(false));
+  });
+
+  it("keeps the reinforcer", () => {
+    const reinforcer = { kind: "arasaac", id: 2349, label: "bubbles" };
+    const board = createTokenBoard({
+      storage: memoryStorage({
+        "token-board:board": JSON.stringify({
+          reinforcer,
+          earned: [true, true, false, false, false],
+        }),
+      }),
+    });
+
+    board.setTokenCount(4);
+
+    expect(board.board.reinforcer).toEqual(reinforcer);
+  });
+
+  it("leaves the tokens alone when the count is the same", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    for (const i of [0, 1]) board.toggleToken(i);
+
+    board.setTokenCount(5);
+
+    expect(board.board.earned).toEqual([true, true, false, false, false]);
+  });
+
+  it.each([
+    [0, 1],
+    [-3, 1],
+    [11, 10],
+    [Infinity, 10],
+    [1, 1],
+    [10, 10],
+  ])("keeps a count of %s within 1–10 (%s)", (count, expected) => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+
+    board.setTokenCount(count);
+
+    expect(board.settings.tokenCount).toBe(expected);
+    expect(board.board.earned).toEqual(Array(expected).fill(false));
+  });
+
+  it.each([
+    [2.7, 3],
+    [2.2, 2],
+    [9.6, 10],
+    [0.4, 1],
+  ])(
+    "rounds a count of %s to the nearest whole token (%s)",
+    (count, expected) => {
+      const board = createTokenBoard({ storage: memoryStorage() });
+
+      board.setTokenCount(count);
+
+      expect(board.settings.tokenCount).toBe(expected);
+      expect(board.board.earned).toHaveLength(expected);
+    },
+  );
+
+  it("ignores a count that is not a number", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.toggleToken(0);
+
+    board.setTokenCount(NaN);
+
+    expect(board.settings.tokenCount).toBe(5);
+    expect(board.board.earned).toEqual([true, false, false, false, false]);
+  });
+
+  it("is remembered with its emptied board after a reload", () => {
+    const storage = memoryStorage();
+    const before = createTokenBoard({ storage });
+    for (const i of [0, 1, 2, 3, 4]) before.toggleToken(i);
+    before.setTokenCount(7);
+
+    const after = createTokenBoard({ storage });
+
+    expect(after.settings.tokenCount).toBe(7);
+    expect(after.board.earned).toEqual(Array(7).fill(false));
+    expect(after.completed).toBe(false);
+  });
+
+  it("keeps tokens earned after the change across a reload", () => {
+    const storage = memoryStorage();
+    const before = createTokenBoard({ storage });
+    before.setTokenCount(2);
+    before.toggleToken(1);
+
+    const after = createTokenBoard({ storage });
+
+    expect(after.board.earned).toEqual([false, true]);
+  });
+
+  it("keeps working when saving fails", () => {
+    const board = createTokenBoard({ storage: brokenStorage() });
+
+    board.setTokenCount(10);
+
+    expect(board.settings.tokenCount).toBe(10);
+    expect(board.board.earned).toHaveLength(10);
+  });
+});
+
 describe("reloading", () => {
   it("brings back the earned tokens", () => {
     const storage = memoryStorage();

@@ -172,6 +172,27 @@ export class TokenBoard {
     });
   }
 
+  /**
+   * Set how many tokens the student works toward. The count is rounded to a whole
+   * number and kept within 1–10; a count that isn't a number is ignored. A new count
+   * empties every token (even on a completed board); the same count changes nothing.
+   */
+  setTokenCount(count: number): void {
+    if (Number.isNaN(count)) return;
+    const tokenCount = Math.min(
+      MAX_TOKENS,
+      Math.max(MIN_TOKENS, Math.round(count)),
+    );
+    if (tokenCount === this.settings.tokenCount) return;
+    this.#setSettings({ ...this.settings, tokenCount });
+    this.#setBoard({ ...this.board, earned: emptyTokens(tokenCount) });
+  }
+
+  #setSettings(settings: Settings): void {
+    this.settings = settings;
+    save(this.#storage, STORAGE_KEYS.settings, settings);
+  }
+
   #setBoard(board: Board): void {
     this.board = board;
     save(this.#storage, STORAGE_KEYS.board, board);

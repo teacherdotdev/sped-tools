@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from "$app/paths";
   import { BOARD_COLOR_STYLES } from "#lib/boardColors.ts";
   import Icon from "#lib/components/Icon.svelte";
   import Reinforcer from "#lib/components/Reinforcer.svelte";
@@ -6,8 +7,21 @@
   import { app } from "#lib/state.svelte.ts";
 
   const color = $derived(BOARD_COLOR_STYLES[app.settings.boardColor]);
-  /** Tokens per row: up to 5 side by side, then a second row. */
+  /** Tokens per row: up to 5 side by side, then a second row (top row filled first). */
   const perRow = $derived(Math.min(app.board.earned.length, 5));
+  /**
+   * Largest a token may grow, as a share of the screen height. Two rows get less each
+   * so the reinforcer keeps its room; on narrow screens the width limits them first.
+   */
+  const tokenMax = $derived(app.board.earned.length > 5 ? "16vh" : "22vh");
+
+  const control = $derived(
+    `inline-flex h-11 items-center rounded-full text-base font-semibold opacity-80 ring-1 transition hover:opacity-100 active:scale-95 ${
+      color.dark
+        ? "bg-white/10 ring-white/30 active:bg-white/20"
+        : "bg-black/5 ring-black/20 active:bg-black/10"
+    }`,
+  );
 
   // The reinforcer card is the largest square that fits its share of the main row.
   let cardAreaWidth = $state(0);
@@ -60,7 +74,7 @@
   <!-- Tokens across the bottom, as large as fits: never wider than the screen. -->
   <div
     class="grid shrink-0 justify-center gap-[clamp(0.5rem,2.5vmin,1.5rem)]"
-    style:grid-template-columns="repeat({perRow}, minmax(0, 22vh))"
+    style:grid-template-columns="repeat({perRow}, minmax(0, {tokenMax}))"
     role="group"
     aria-label="Tokens"
   >
@@ -74,13 +88,19 @@
   <nav class="flex shrink-0 items-center justify-end gap-2" aria-label="Board">
     <button
       type="button"
-      class="inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-base font-semibold opacity-80 ring-1 transition hover:opacity-100 active:scale-95 {color.dark
-        ? 'bg-white/10 ring-white/30 active:bg-white/20'
-        : 'bg-black/5 ring-black/20 active:bg-black/10'}"
+      class="{control} gap-1.5 px-4"
       onclick={() => app.clear()}
     >
       <Icon name="trash" class="size-5" />
       Clear
     </button>
+    <a
+      href={resolve("/settings")}
+      class="{control} w-11 justify-center"
+      aria-label="Settings"
+      title="Settings"
+    >
+      <Icon name="gear" class="size-5" />
+    </a>
   </nav>
 </main>
