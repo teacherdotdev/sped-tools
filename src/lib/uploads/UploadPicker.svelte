@@ -244,8 +244,9 @@
     class="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900"
     role="note"
   >
-    <strong>Private:</strong> Photos are saved only on this device. They are never
-    uploaded.
+    <strong>Private:</strong> Photos are saved only on this device. They are
+    never uploaded. Use <strong>Backup</strong> in Settings to move them to another
+    device.
   </p>
 
   <!-- svelte-ignore a11y_no_static_element_interactions -->

@@ -9,6 +9,7 @@
   import AppearancePicker from "#lib/arasaac/AppearancePicker.svelte";
   import BoardColorPicker from "#lib/components/BoardColorPicker.svelte";
   import Icon from "#lib/components/Icon.svelte";
+  import BackupPanel from "#lib/uploads/BackupPanel.svelte";
   import { app } from "#lib/state.svelte.ts";
   import { MAX_TOKENS, MIN_TOKENS, type Language } from "#lib/types.ts";
 
@@ -286,6 +287,13 @@
             Clear recents
           </button>
         </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="backup-title">
+      <h2 id="backup-title" class={sectionTitle}>Photos &amp; backup</h2>
+      <div class={card}>
+        <BackupPanel />
       </div>
     </section>
   </main>
