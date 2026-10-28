@@ -121,9 +121,11 @@ function load(id: number, look: PictogramLook): Promise<Loaded> {
   });
 
   if (memory.size > MEMORY_SIZE) {
-    const [oldestKey, oldest] = memory.entries().next().value!;
+    // Only forget it; its object URL is never revoked, because the picture may still
+    // be on screen (e.g. the reinforcer) and a revoked URL shows as a broken image.
+    // The Blob is freed when the page is closed, so at most a session's worth leaks.
+    const oldestKey = memory.keys().next().value!;
     memory.delete(oldestKey);
-    oldest.then(({ url }) => URL.revokeObjectURL(url)).catch(() => {});
   }
   return promise;
 }

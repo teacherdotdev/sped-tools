@@ -213,6 +213,13 @@
   }
 
   async function handleDelete(record: UploadRecord) {
+    if (
+      !confirm(
+        `Delete the photo "${record.name}"? It will also be removed from the board and your recents and favorites.`,
+      )
+    ) {
+      return;
+    }
     try {
       await deleteUpload(record.id);
     } catch {

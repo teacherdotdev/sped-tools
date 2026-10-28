@@ -316,6 +316,127 @@ describe("reloading", () => {
   });
 });
 
+describe("the same board open in another tab", () => {
+  it("picks up the other tab's tokens, reinforcer, settings, recents and favorites", () => {
+    const storage = memoryStorage();
+    const tabA = createTokenBoard({ storage });
+    const tabB = createTokenBoard({ storage });
+    tabA.setTokenCount(4);
+    tabA.toggleToken(1);
+    tabA.setReinforcer(bubbles);
+    tabA.toggleFavorite(ipad);
+    tabA.setBoardColor("green");
+
+    tabB.reloadFromStorage();
+
+    expect(tabB.board).toEqual(tabA.board);
+    expect(tabB.settings).toEqual(tabA.settings);
+    expect(tabB.recents).toEqual([bubbles]);
+    expect(tabB.favorites).toEqual([ipad]);
+  });
+
+  it("keeps the other tab's changes when this tab changes something next", () => {
+    const storage = memoryStorage();
+    const tabA = createTokenBoard({ storage });
+    const tabB = createTokenBoard({ storage });
+    tabA.toggleToken(0);
+    tabA.setReinforcer(bubbles);
+    tabB.reloadFromStorage();
+
+    tabB.toggleToken(4);
+
+    const reopened = createTokenBoard({ storage });
+    expect(reopened.board.reinforcer).toEqual(bubbles);
+    expect(reopened.board.earned).toEqual([true, false, false, false, true]);
+    expect(reopened.recents).toEqual([bubbles]);
+  });
+
+  it("picks up a backup restored in the other tab", () => {
+    const storage = memoryStorage();
+    const tab = createTokenBoard({ storage });
+    tab.toggleToken(0);
+    tab.setReinforcer(ipad);
+
+    storage.setItem(
+      "token-board:board",
+      JSON.stringify({ reinforcer: snack, earned: [true, true, true] }),
+    );
+    storage.setItem(
+      "token-board:settings",
+      JSON.stringify({ tokenCount: 3, boardColor: "green" }),
+    );
+    storage.setItem("token-board:recents", JSON.stringify([snack, bubbles]));
+    storage.setItem("token-board:favorites", JSON.stringify([bubbles]));
+    tab.reloadFromStorage();
+
+    expect(tab.board).toEqual({
+      reinforcer: snack,
+      earned: [true, true, true],
+    });
+    expect(tab.completed).toBe(true);
+    expect(tab.settings.tokenCount).toBe(3);
+    expect(tab.settings.boardColor).toBe("green");
+    expect(tab.recents).toEqual([snack, bubbles]);
+    expect(tab.favorites).toEqual([bubbles]);
+    expect(tab.isFavorite(bubbles)).toBe(true);
+  });
+
+  it("repairs broken saved data, and goes back to a fresh board if it was removed", () => {
+    const storage = memoryStorage();
+    const tab = createTokenBoard({ storage });
+    tab.toggleToken(0);
+    tab.setReinforcer(bubbles);
+
+    storage.setItem("token-board:board", "{not json");
+    storage.setItem("token-board:settings", JSON.stringify({ tokenCount: 99 }));
+    storage.setItem("token-board:recents", JSON.stringify([{ kind: "x" }]));
+    storage.setItem("token-board:favorites", "null");
+    tab.reloadFromStorage();
+
+    expect(tab.board).toEqual({
+      reinforcer: null,
+      earned: Array(10).fill(false),
+    });
+    expect(tab.settings.tokenCount).toBe(10);
+    expect(tab.recents).toEqual([]);
+    expect(tab.favorites).toEqual([]);
+  });
+
+  it("doesn't write anything back or ask for a sound", () => {
+    const writes: string[] = [];
+    const inner = memoryStorage();
+    const storage = {
+      getItem: inner.getItem,
+      setItem: (key: string, value: string) => {
+        writes.push(key);
+        inner.setItem(key, value);
+      },
+    };
+    const sounds = recordingSounds();
+    const tabA = createTokenBoard({ storage });
+    const tabB = createTokenBoard({ storage, sounds });
+    for (const i of [0, 1, 2, 3, 4]) tabA.toggleToken(i);
+    writes.length = 0;
+
+    tabB.reloadFromStorage();
+
+    expect(tabB.completed).toBe(true);
+    expect(writes).toEqual([]);
+    expect(sounds.played).toEqual([]);
+  });
+
+  it("keeps this session's board when nothing is saved on the device", () => {
+    const board = createTokenBoard({ storage: null });
+    board.toggleToken(0);
+    board.setReinforcer(bubbles);
+
+    board.reloadFromStorage();
+
+    expect(board.board.earned).toEqual([true, false, false, false, false]);
+    expect(board.board.reinforcer).toEqual(bubbles);
+  });
+});
+
 describe("broken or missing saved data", () => {
   const fresh = {
     reinforcer: null,

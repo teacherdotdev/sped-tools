@@ -227,6 +227,22 @@ export class TokenBoard implements SymbolLibrary {
   constructor({ storage, sounds = null }: TokenBoardDeps) {
     this.#storage = storage;
     this.#sounds = sounds;
+    this.#load();
+  }
+
+  /**
+   * Read the board, settings, recents and favorites again from storage, e.g. after
+   * another tab changed them or restored a backup, so this tab's next change doesn't
+   * write its older copy over them. Saved data is checked and repaired as on opening;
+   * nothing is written back and no sound is asked for. Without storage, the board
+   * kept for this session stays as it is.
+   */
+  reloadFromStorage(): void {
+    if (this.#storage) this.#load();
+  }
+
+  #load(): void {
+    const storage = this.#storage;
     this.settings = load(storage, STORAGE_KEYS.settings, toSettings);
     this.board = load(storage, STORAGE_KEYS.board, (value) =>
       toBoard(value, this.settings.tokenCount),

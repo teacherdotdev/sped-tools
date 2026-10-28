@@ -36,9 +36,18 @@
   let localUrl = $state<string | null | undefined>(undefined);
   let failedSrc = $state<string | null>(null);
   let resolvedKey: string | null = null;
+  /** Bumped to load a failed picture again. */
+  let retries = $state(0);
+
+  // A board opened offline shows "Picture not loaded"; try again on reconnecting.
+  function onOnline() {
+    failedSrc = null;
+    if (madeHere && localUrl === null) retries += 1;
+  }
 
   $effect(() => {
     if (!madeHere) return;
+    void retries;
     let key: string;
     let load: () => Promise<string | null>;
     if (symbol.kind === "upload") {
@@ -84,6 +93,8 @@
     (madeHere && localUrl === null) || (src !== null && failedSrc === src),
   );
 </script>
+
+<svelte:window ononline={onOnline} />
 
 {#if missing}
   <div

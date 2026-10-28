@@ -72,14 +72,20 @@ interface RawPictogram {
   hair?: boolean;
 }
 
-/** Trim, lower-case, collapse whitespace and drop characters that break the URL path. */
+/**
+ * Trim, lower-case, collapse whitespace and drop characters that break the URL path.
+ * A search of only dots counts as empty: `encodeURIComponent` leaves dots as they are,
+ * so "." or ".." would be a path dot-segment and reach a different endpoint (and
+ * "%2E" is a dot-segment to URL parsers too, so encoding them wouldn't help).
+ */
 export function normalizeQuery(query: string): string {
-  return query
+  const q = query
     .replace(/[/\\?#%]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase()
     .slice(0, 60);
+  return /^\.+$/.test(q) ? "" : q;
 }
 
 /** Lower-case and strip accents so "bano" matches "baño". */
