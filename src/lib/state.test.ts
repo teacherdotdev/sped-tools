@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Sound } from "#lib/sounds.ts";
 import { createTokenBoard } from "#lib/state.svelte.ts";
 
 describe("a token board opened for the first time", () => {
@@ -10,6 +11,13 @@ describe("a token board opened for the first time", () => {
     expect(board.settings.tokenCount).toBe(5);
     expect(board.settings.boardColor).toBe("blue");
     expect(board.completed).toBe(false);
+  });
+
+  it("has the token-earned sound off and the completed sound on", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+
+    expect(board.settings.tokenEarnedSound).toBe(false);
+    expect(board.settings.completedSound).toBe(true);
   });
 });
 
@@ -289,7 +297,12 @@ describe("reloading", () => {
       skin: "tan",
     });
     expect(board.board.earned).toEqual([true, false, false, false, false]);
-    expect(board.settings).toEqual({ tokenCount: 5, boardColor: "blue" });
+    expect(board.settings).toEqual({
+      tokenCount: 5,
+      boardColor: "blue",
+      tokenEarnedSound: false,
+      completedSound: true,
+    });
   });
 });
 
@@ -390,7 +403,12 @@ describe("broken or missing saved data", () => {
       storage: memoryStorage({ "token-board:settings": saved }),
     });
 
-    expect(board.settings).toEqual({ tokenCount: 5, boardColor: "blue" });
+    expect(board.settings).toEqual({
+      tokenCount: 5,
+      boardColor: "blue",
+      tokenEarnedSound: false,
+      completedSound: true,
+    });
     expect(board.board.earned).toHaveLength(5);
   });
 
@@ -419,6 +437,273 @@ describe("broken or missing saved data", () => {
     });
 
     expect(board.board.earned).toEqual([true, true, true]);
+    expect(board.completed).toBe(true);
+  });
+});
+
+describe("sounds", () => {
+  it("by default plays nothing when a token is earned", () => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage: memoryStorage(), sounds });
+
+    board.toggleToken(0);
+
+    expect(sounds.played).toEqual([]);
+  });
+
+  it("by default plays the completed sound when the board is completed", () => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage: memoryStorage(), sounds });
+
+    for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
+
+    expect(sounds.played).toEqual(["completed"]);
+  });
+
+  it("plays the token-earned sound for each token earned when it is on", () => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage: memoryStorage(), sounds });
+    board.setTokenEarnedSound(true);
+
+    for (const i of [2, 0, 1]) board.toggleToken(i);
+
+    expect(sounds.played).toEqual([
+      "tokenEarned",
+      "tokenEarned",
+      "tokenEarned",
+    ]);
+  });
+
+  it("plays only the completed sound on the tap that completes the board", () => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage: memoryStorage(), sounds });
+    board.setTokenEarnedSound(true);
+    for (const i of [0, 1, 2, 3]) board.toggleToken(i);
+    sounds.played.length = 0;
+
+    board.toggleToken(4);
+
+    expect(sounds.played).toEqual(["completed"]);
+  });
+
+  it("plays nothing on the completing tap when the completed sound is off", () => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage: memoryStorage(), sounds });
+    board.setTokenEarnedSound(true);
+    board.setCompletedSound(false);
+
+    for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
+
+    expect(sounds.played).toEqual([
+      "tokenEarned",
+      "tokenEarned",
+      "tokenEarned",
+      "tokenEarned",
+    ]);
+  });
+
+  it("plays nothing at all with both sounds off", () => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage: memoryStorage(), sounds });
+    board.setCompletedSound(false);
+
+    for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
+
+    expect(sounds.played).toEqual([]);
+  });
+
+  it("stops the token-earned sound when it is turned off again", () => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage: memoryStorage(), sounds });
+    board.setTokenEarnedSound(true);
+    board.toggleToken(0);
+
+    board.setTokenEarnedSound(false);
+    board.toggleToken(1);
+
+    expect(sounds.played).toEqual(["tokenEarned"]);
+  });
+
+  it("plays the completed sound again when it is turned back on", () => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage: memoryStorage(), sounds });
+    board.setCompletedSound(false);
+    for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
+    board.toggleToken(4);
+
+    board.setCompletedSound(true);
+    board.toggleToken(4);
+
+    expect(sounds.played).toEqual(["completed"]);
+  });
+
+  it("plays nothing when a token is made empty", () => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage: memoryStorage(), sounds });
+    board.setTokenEarnedSound(true);
+    for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
+    sounds.played.length = 0;
+
+    board.toggleToken(4);
+    board.toggleToken(0);
+
+    expect(sounds.played).toEqual([]);
+  });
+
+  it("plays nothing on Clear", () => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage: memoryStorage(), sounds });
+    board.setTokenEarnedSound(true);
+    for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
+    sounds.played.length = 0;
+
+    board.clear();
+
+    expect(sounds.played).toEqual([]);
+  });
+
+  it("plays nothing when the token count changes", () => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage: memoryStorage(), sounds });
+    board.setTokenEarnedSound(true);
+    for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
+    sounds.played.length = 0;
+
+    board.setTokenCount(1);
+    board.setTokenCount(8);
+
+    expect(sounds.played).toEqual([]);
+  });
+
+  it("plays nothing when a token not on the board is tapped", () => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage: memoryStorage(), sounds });
+    board.setTokenEarnedSound(true);
+
+    board.toggleToken(7);
+
+    expect(sounds.played).toEqual([]);
+  });
+
+  it("plays the completed sound again after a token is emptied and earned again", () => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage: memoryStorage(), sounds });
+    board.setTokenEarnedSound(true);
+    for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
+
+    board.toggleToken(2);
+    board.toggleToken(2);
+
+    expect(sounds.played).toEqual([
+      "tokenEarned",
+      "tokenEarned",
+      "tokenEarned",
+      "tokenEarned",
+      "completed",
+      "completed",
+    ]);
+  });
+
+  it("plays the completed sound on a one-token board", () => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage: memoryStorage(), sounds });
+    board.setTokenEarnedSound(true);
+    board.setTokenCount(1);
+
+    board.toggleToken(0);
+
+    expect(sounds.played).toEqual(["completed"]);
+  });
+
+  it("remembers both sound toggles after a reload", () => {
+    const storage = memoryStorage();
+    const before = createTokenBoard({ storage });
+    before.setTokenEarnedSound(true);
+    before.setCompletedSound(false);
+
+    const sounds = recordingSounds();
+    const after = createTokenBoard({ storage, sounds });
+    for (const i of [0, 1, 2, 3, 4]) after.toggleToken(i);
+
+    expect(after.settings.tokenEarnedSound).toBe(true);
+    expect(after.settings.completedSound).toBe(false);
+    expect(sounds.played).toEqual([
+      "tokenEarned",
+      "tokenEarned",
+      "tokenEarned",
+      "tokenEarned",
+    ]);
+  });
+
+  it("keeps the other settings when a sound is toggled", () => {
+    const storage = memoryStorage();
+    const before = createTokenBoard({ storage });
+    before.setTokenCount(3);
+    before.setTokenEarnedSound(true);
+
+    const after = createTokenBoard({ storage });
+
+    expect(after.settings).toEqual({
+      tokenCount: 3,
+      boardColor: "blue",
+      tokenEarnedSound: true,
+      completedSound: true,
+    });
+  });
+
+  it("does not change the tokens when a sound is toggled", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
+
+    board.setCompletedSound(false);
+    board.setTokenEarnedSound(true);
+
+    expect(board.completed).toBe(true);
+  });
+
+  it.each([
+    ["strings", { tokenEarnedSound: "true", completedSound: "false" }],
+    ["numbers", { tokenEarnedSound: 1, completedSound: 0 }],
+    ["null", { tokenEarnedSound: null, completedSound: null }],
+    ["missing", {}],
+  ])("falls back to the default sounds for saved %s", (_, saved) => {
+    const sounds = recordingSounds();
+    const board = createTokenBoard({
+      storage: memoryStorage({
+        "token-board:settings": JSON.stringify({ tokenCount: 2, ...saved }),
+      }),
+      sounds,
+    });
+
+    board.toggleToken(0);
+    board.toggleToken(1);
+
+    expect(board.settings.tokenCount).toBe(2);
+    expect(board.settings.tokenEarnedSound).toBe(false);
+    expect(board.settings.completedSound).toBe(true);
+    expect(sounds.played).toEqual(["completed"]);
+  });
+
+  it("keeps working when the sound player fails", () => {
+    const board = createTokenBoard({
+      storage: memoryStorage(),
+      sounds: {
+        play() {
+          throw new Error("NotAllowedError");
+        },
+      },
+    });
+
+    for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
+
+    expect(board.completed).toBe(true);
+  });
+
+  it("keeps working with no sound player", () => {
+    const board = createTokenBoard({ storage: memoryStorage(), sounds: null });
+
+    for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
+
     expect(board.completed).toBe(true);
   });
 });
@@ -456,6 +741,15 @@ describe("storage that fails (e.g. private browsing)", () => {
     expect(board.board.earned).toEqual([true, false, false, false, false]);
   });
 });
+
+/** A sound player stand-in that records which sounds were requested, in order. */
+function recordingSounds() {
+  const played: Sound[] = [];
+  return {
+    played,
+    play: (sound: Sound) => void played.push(sound),
+  };
+}
 
 /** An in-memory stand-in for `window.localStorage`. */
 function memoryStorage(initial: Record<string, string> = {}) {

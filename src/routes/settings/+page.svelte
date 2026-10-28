@@ -30,6 +30,31 @@
     }),
   );
 
+  interface Toggle {
+    id: string;
+    title: string;
+    description: string;
+    on: boolean;
+    set: (on: boolean) => void;
+  }
+
+  const soundToggles: Toggle[] = $derived([
+    {
+      id: "token-earned-sound",
+      title: "Token earned",
+      description: "A soft chime each time you award a token.",
+      on: app.settings.tokenEarnedSound,
+      set: (on) => app.setTokenEarnedSound(on),
+    },
+    {
+      id: "completed-sound",
+      title: "Board completed",
+      description: "A short rising chime when every token is earned.",
+      on: app.settings.completedSound,
+      set: (on) => app.setCompletedSound(on),
+    },
+  ]);
+
   const card =
     "divide-y divide-slate-100 rounded-2xl bg-white px-4 shadow-sm sm:px-5";
   const row =
@@ -37,6 +62,46 @@
   const sectionTitle =
     "px-1 pb-2 text-sm font-bold tracking-wide text-slate-500 uppercase";
 </script>
+
+<!-- An on/off switch row: the title names the switch, the description explains it. -->
+{#snippet toggleRow(toggle: Toggle)}
+  <div class="flex items-center justify-between gap-4 py-4 sm:gap-6">
+    <div>
+      <h3 id="{toggle.id}-title" class="font-semibold">{toggle.title}</h3>
+      <p id="{toggle.id}-description" class="text-sm text-slate-600">
+        {toggle.description}
+      </p>
+    </div>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={toggle.on}
+      aria-labelledby="{toggle.id}-title"
+      aria-describedby="{toggle.id}-description"
+      class="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-1 focus-visible:outline-3 focus-visible:outline-blue-700"
+      onclick={() => toggle.set(!toggle.on)}
+    >
+      <span
+        aria-hidden="true"
+        class="w-8 text-right text-sm font-semibold {toggle.on
+          ? 'text-slate-800'
+          : 'text-slate-500'}">{toggle.on ? "On" : "Off"}</span
+      >
+      <span
+        aria-hidden="true"
+        class="relative h-8 w-14 rounded-full transition-colors {toggle.on
+          ? 'bg-accent'
+          : 'bg-slate-300'}"
+      >
+        <span
+          class="absolute top-1 left-1 size-6 rounded-full bg-white shadow transition-transform motion-reduce:transition-none {toggle.on
+            ? 'translate-x-6'
+            : ''}"
+        ></span>
+      </span>
+    </button>
+  </div>
+{/snippet}
 
 <svelte:head>
   <title>Settings · Token Board</title>
@@ -95,6 +160,15 @@
             {/each}
           </div>
         </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sound-title">
+      <h2 id="sound-title" class={sectionTitle}>Sound</h2>
+      <div class={card}>
+        {#each soundToggles as toggle (toggle.id)}
+          {@render toggleRow(toggle)}
+        {/each}
       </div>
     </section>
   </main>

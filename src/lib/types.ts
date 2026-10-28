@@ -63,6 +63,10 @@ export interface Settings {
   /** How many tokens the student works toward, 1–10. */
   tokenCount: number;
   boardColor: BoardColor;
+  /** Play a soft chime each time a token is earned (except the one that completes the board). */
+  tokenEarnedSound: boolean;
+  /** Play a rising chime when the board is completed. */
+  completedSound: boolean;
 }
 
 export const MIN_TOKENS = 1;
@@ -77,4 +81,6 @@ export const STORAGE_KEYS = {
 export const DEFAULT_SETTINGS: Settings = {
   tokenCount: 5,
   boardColor: "blue",
+  tokenEarnedSound: false,
+  completedSound: true,
 };

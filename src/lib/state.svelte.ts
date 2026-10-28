@@ -2,8 +2,13 @@
 // (Svelte 5 runes) saved to localStorage.
 //
 // Everything it needs from the outside world is passed in (`TokenBoardDeps`), so tests
-// can run it in node with an in-memory storage stand-in. The app uses the single `app`
-// instance at the bottom of this file.
+// can run it in node with an in-memory storage stand-in and a sound recorder. The app
+// uses the single `app` instance at the bottom of this file.
+import {
+  createWebAudioPlayer,
+  type Sound,
+  type SoundPlayer,
+} from "#lib/sounds.ts";
 import {
   DEFAULT_SETTINGS,
   HAIR_COLORS,
@@ -27,6 +32,11 @@ export interface KeyValueStorage {
 export interface TokenBoardDeps {
   /** Where the board and settings are saved; `null` keeps them for this session only. */
   storage: KeyValueStorage | null;
+  /**
+   * Plays the sounds the board asks for. The board decides which sound fits each tap
+   * and whether the teacher has it turned on; leave it out for a silent board.
+   */
+  sounds?: SoundPlayer | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -82,6 +92,14 @@ function toSettings(value: unknown): Settings {
     boardColor: isOneOf(BOARD_COLORS, raw.boardColor)
       ? raw.boardColor
       : DEFAULT_SETTINGS.boardColor,
+    tokenEarnedSound:
+      typeof raw.tokenEarnedSound === "boolean"
+        ? raw.tokenEarnedSound
+        : DEFAULT_SETTINGS.tokenEarnedSound,
+    completedSound:
+      typeof raw.completedSound === "boolean"
+        ? raw.completedSound
+        : DEFAULT_SETTINGS.completedSound,
   };
 }
 
@@ -134,6 +152,7 @@ function save(storage: KeyValueStorage | null, key: string, value: unknown) {
 
 export class TokenBoard {
   readonly #storage: KeyValueStorage | null;
+  readonly #sounds: SoundPlayer | null;
 
   /** Read-only from outside: change it through the actions below. */
   settings = $state.raw<Settings>(DEFAULT_SETTINGS);
@@ -142,8 +161,9 @@ export class TokenBoard {
 
   #completed = $derived(this.board.earned.every(Boolean));
 
-  constructor({ storage }: TokenBoardDeps) {
+  constructor({ storage, sounds = null }: TokenBoardDeps) {
     this.#storage = storage;
+    this.#sounds = sounds;
     this.settings = load(storage, STORAGE_KEYS.settings, toSettings);
     this.board = load(storage, STORAGE_KEYS.board, (value) =>
       toBoard(value, this.settings.tokenCount),
@@ -155,13 +175,24 @@ export class TokenBoard {
     return this.#completed;
   }
 
-  /** Flip one token between empty and earned, leaving every other token as it is. */
+  /**
+   * Flip one token between empty and earned, leaving every other token as it is.
+   * Earning the token that completes the board asks only for the completed sound;
+   * earning any other token asks for the token-earned sound; each only if it's on.
+   * Making a token empty is silent, so corrections aren't rewarded with noise.
+   */
   toggleToken(index: number): void {
     const { earned } = this.board;
     if (!Number.isInteger(index) || index < 0 || index >= earned.length) return;
     const next = [...earned];
     next[index] = !next[index];
     this.#setBoard({ ...this.board, earned: next });
+    if (!next[index]) return;
+    if (next.every(Boolean)) {
+      if (this.settings.completedSound) this.#play("completed");
+    } else if (this.settings.tokenEarnedSound) {
+      this.#play("tokenEarned");
+    }
   }
 
   /** Make every token empty, ready to start again. */
@@ -186,6 +217,26 @@ export class TokenBoard {
     if (tokenCount === this.settings.tokenCount) return;
     this.#setSettings({ ...this.settings, tokenCount });
     this.#setBoard({ ...this.board, earned: emptyTokens(tokenCount) });
+  }
+
+  /** Turn the soft chime for each earned token on or off. */
+  setTokenEarnedSound(on: boolean): void {
+    if (on === this.settings.tokenEarnedSound) return;
+    this.#setSettings({ ...this.settings, tokenEarnedSound: on });
+  }
+
+  /** Turn the rising chime for a completed board on or off. */
+  setCompletedSound(on: boolean): void {
+    if (on === this.settings.completedSound) return;
+    this.#setSettings({ ...this.settings, completedSound: on });
+  }
+
+  #play(sound: Sound): void {
+    try {
+      this.#sounds?.play(sound);
+    } catch {
+      // A sound that fails to play must never break the board.
+    }
   }
 
   #setSettings(settings: Settings): void {
@@ -213,4 +264,7 @@ function browserStorage(): KeyValueStorage | null {
 }
 
 /** The single app-wide token board. */
-export const app = createTokenBoard({ storage: browserStorage() });
+export const app = createTokenBoard({
+  storage: browserStorage(),
+  sounds: createWebAudioPlayer(),
+});
