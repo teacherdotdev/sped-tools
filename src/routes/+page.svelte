@@ -6,6 +6,7 @@
     whiteNeedsOutline,
   } from "#lib/boardColors.ts";
   import BoardColorPicker from "#lib/components/BoardColorPicker.svelte";
+  import BrandMenu from "#lib/components/BrandMenu.svelte";
   import Icon from "#lib/components/Icon.svelte";
   import LabelEditor from "#lib/components/LabelEditor.svelte";
   import Modal from "#lib/components/Modal.svelte";
@@ -51,6 +52,14 @@
     }`,
   );
 
+  // The logo is mostly lime green, so on light boards (yellow, neon green) its disc is
+  // nearly white to keep the mark's shape; on dark boards it matches the controls.
+  const logoDisc = $derived(
+    light
+      ? "bg-black/15 ring-1 ring-white/40 hover:bg-black/30 active:bg-black/30 aria-expanded:bg-black/30"
+      : "bg-white/70 ring-1 ring-black/25 hover:bg-white active:bg-white aria-expanded:bg-white",
+  );
+
   // The reinforcer card is the largest square that fits its share of the main row.
   let cardAreaWidth = $state(0);
   let cardAreaHeight = $state(0);
@@ -69,8 +78,11 @@
 >
   <h1 class="sr-only">Token board</h1>
 
-  <!-- Room in the top-left corner for the teacher.dev logo menu. -->
-  <div class="h-11 shrink-0" aria-hidden="true"></div>
+  <!-- The teacher.dev logo menu, small in the top-left corner, on the same quiet
+       disc as the teacher controls so it reads on every board color. -->
+  <div class="flex h-11 shrink-0 items-center">
+    <BrandMenu buttonClass={logoDisc} />
+  </div>
 
   <!-- Main row: what the student is working for. Stacks in portrait. -->
   <div

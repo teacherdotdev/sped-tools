@@ -7,6 +7,7 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import AppearancePicker from "#lib/arasaac/AppearancePicker.svelte";
+  import Attribution from "#lib/arasaac/Attribution.svelte";
   import BoardColorPicker from "#lib/components/BoardColorPicker.svelte";
   import Icon from "#lib/components/Icon.svelte";
   import BackupPanel from "#lib/uploads/BackupPanel.svelte";
@@ -294,6 +295,28 @@
       <h2 id="backup-title" class={sectionTitle}>Photos &amp; backup</h2>
       <div class={card}>
         <BackupPanel />
+      </div>
+    </section>
+
+    <section aria-labelledby="credit-title">
+      <h2 id="credit-title" class={sectionTitle}>Credit</h2>
+      <div class={card}>
+        <p
+          class="flex flex-wrap items-center gap-x-4 gap-y-2 py-4 font-semibold text-slate-600"
+        >
+          <a
+            href="https://teacher.dev"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 text-slate-800 hover:underline"
+          >
+            <img src="/teacher-dev-logo.svg" alt="" width="20" height="20" />
+            Built by teacher.dev
+          </a>
+          <a href={resolve("/about")} class="hover:underline">About</a>
+          <a href={resolve("/privacy")} class="hover:underline">Privacy</a>
+        </p>
+        <Attribution class="py-4 text-sm leading-relaxed text-slate-600" />
       </div>
     </section>
   </main>
