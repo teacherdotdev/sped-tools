@@ -8,7 +8,6 @@
   import BoardColorPicker from "#lib/components/BoardColorPicker.svelte";
   import BrandMenu from "#lib/components/BrandMenu.svelte";
   import Icon from "#lib/components/Icon.svelte";
-  import LabelEditor from "#lib/components/LabelEditor.svelte";
   import Modal from "#lib/components/Modal.svelte";
   import Reinforcer from "#lib/components/Reinforcer.svelte";
   import SymbolPicker from "#lib/components/SymbolPicker.svelte";
@@ -21,7 +20,6 @@
   const outlined = $derived(whiteNeedsOutline(color));
   let paletteOpen = $state(false);
   let pickerOpen = $state(false);
-  let wordEditorOpen = $state(false);
   const paletteRing = `conic-gradient(${BOARD_COLORS.filter(
     (swatch) => swatch.group === "classroom",
   )
@@ -109,7 +107,7 @@
           {outlined}
           lineArt={app.settings.highContrast}
           onpick={() => (pickerOpen = true)}
-          oneditword={() => (wordEditorOpen = true)}
+          onsaveword={(word) => app.setLabel(word)}
         />
       </section>
     </div>
@@ -187,18 +185,6 @@
       pickerOpen = false;
     }}
     onclose={() => (pickerOpen = false)}
-  />
-{/if}
-
-{#if wordEditorOpen && app.board.reinforcer}
-  <LabelEditor
-    title="Word under the reinforcer"
-    symbol={app.board.reinforcer}
-    onsave={(word) => {
-      app.setLabel(word);
-      wordEditorOpen = false;
-    }}
-    onclose={() => (wordEditorOpen = false)}
   />
 {/if}
 
