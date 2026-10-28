@@ -10,6 +10,10 @@
   --color-accent-dark: #be185d;
   --color-done-green: #16a34a;
 
+  /* Earned-token stars and the completed border around the reinforcer card. */
+  --color-gold: #fbbf24;
+  --color-star-outline: #1f2937;
+
   /* High-contrast board: bright yellow on black (a common choice for students
      with cortical visual impairment). */
   --color-hc-bright: #fde047;
