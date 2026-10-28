@@ -10,12 +10,20 @@
   let {
     reinforcer,
     completed,
-  }: { reinforcer: SymbolRef | null; completed: boolean } = $props();
+    outlined = false,
+  }: {
+    reinforcer: SymbolRef | null;
+    completed: boolean;
+    /** Draw a thin dark edge, for very light boards (see `whiteNeedsOutline`). */
+    outlined?: boolean;
+  } = $props();
 </script>
 
 <!-- The card's size is set by its container (see the board page). -->
 <div
-  class="relative flex size-full flex-col items-center justify-center rounded-[clamp(1rem,3vmin,2rem)] bg-white p-[clamp(0.75rem,3vmin,1.75rem)] shadow-lg"
+  class="relative flex size-full flex-col items-center justify-center rounded-[clamp(1rem,3vmin,2rem)] bg-white p-[clamp(0.75rem,3vmin,1.75rem)] shadow-lg {outlined
+    ? 'ring-2 ring-slate-900/45 ring-inset'
+    : ''}"
 >
   {#if reinforcer}
     <!-- Placeholder until symbols arrive: shows the reinforcer's word. -->

@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
   import { resolve } from "$app/paths";
+  import BoardColorPicker from "#lib/components/BoardColorPicker.svelte";
   import Icon from "#lib/components/Icon.svelte";
   import { app } from "#lib/state.svelte.ts";
   import { MAX_TOKENS, MIN_TOKENS } from "#lib/types.ts";
@@ -159,6 +160,21 @@
               </label>
             {/each}
           </div>
+        </div>
+
+        <div class="flex flex-col gap-3 py-4">
+          <div>
+            <h3 class="font-semibold">Board color</h3>
+            <p class="text-sm text-slate-600">
+              Give each student their own color. High-contrast colors can help
+              students with low vision.
+            </p>
+          </div>
+          <BoardColorPicker
+            size="small"
+            selected={app.settings.boardColor}
+            onselect={(color) => app.setBoardColor(color)}
+          />
         </div>
       </div>
     </section>

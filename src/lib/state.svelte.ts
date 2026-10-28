@@ -4,6 +4,7 @@
 // Everything it needs from the outside world is passed in (`TokenBoardDeps`), so tests
 // can run it in node with an in-memory storage stand-in and a sound recorder. The app
 // uses the single `app` instance at the bottom of this file.
+import { isBoardColor } from "#lib/boardColors.ts";
 import {
   createWebAudioPlayer,
   type Sound,
@@ -76,8 +77,6 @@ function toSymbolRef(value: unknown): SymbolRef | null {
   return null;
 }
 
-const BOARD_COLORS: readonly BoardColor[] = ["blue"];
-
 function toTokenCount(value: unknown): number {
   if (typeof value !== "number" || !Number.isInteger(value)) {
     return DEFAULT_SETTINGS.tokenCount;
@@ -89,7 +88,7 @@ function toSettings(value: unknown): Settings {
   const raw = isRecord(value) ? value : {};
   return {
     tokenCount: toTokenCount(raw.tokenCount),
-    boardColor: isOneOf(BOARD_COLORS, raw.boardColor)
+    boardColor: isBoardColor(raw.boardColor)
       ? raw.boardColor
       : DEFAULT_SETTINGS.boardColor,
     tokenEarnedSound:
@@ -217,6 +216,15 @@ export class TokenBoard {
     if (tokenCount === this.settings.tokenCount) return;
     this.#setSettings({ ...this.settings, tokenCount });
     this.#setBoard({ ...this.board, earned: emptyTokens(tokenCount) });
+  }
+
+  /**
+   * Set the board's background color, e.g. to the color of the student it's for. A
+   * color not in the palette is ignored. Tokens and the reinforcer are left as they are.
+   */
+  setBoardColor(color: BoardColor): void {
+    if (!isBoardColor(color) || color === this.settings.boardColor) return;
+    this.#setSettings({ ...this.settings, boardColor: color });
   }
 
   /** Turn the soft chime for each earned token on or off. */

@@ -1,20 +1,28 @@
-<!-- One token: a plain white circle when empty, a gold star on white when earned. -->
+<!--
+  One token: a plain white circle when empty, a gold star on white when earned. On
+  boards so light that white fades into them, a thin outline keeps the circle's shape.
+-->
 <script lang="ts">
   let {
     index,
     earned,
+    outlined = false,
     ontoggle,
   }: {
     /** Position on the board, 0 = first token. */
     index: number;
     earned: boolean;
+    /** Draw a thin dark edge, for very light boards (see `whiteNeedsOutline`). */
+    outlined?: boolean;
     ontoggle: () => void;
   } = $props();
 </script>
 
 <button
   type="button"
-  class="flex aspect-square w-full items-center justify-center rounded-full bg-white shadow-md ring-black/10 transition active:scale-95"
+  class="flex aspect-square w-full items-center justify-center rounded-full bg-white shadow-md transition active:scale-95 {outlined
+    ? 'ring-2 ring-slate-900/45'
+    : ''}"
   onclick={ontoggle}
   aria-label="Token {index + 1}, {earned ? 'earned' : 'empty'}"
 >

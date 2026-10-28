@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { BOARD_COLORS } from "#lib/boardColors.ts";
 import type { Sound } from "#lib/sounds.ts";
 import { createTokenBoard } from "#lib/state.svelte.ts";
+import type { BoardColor } from "#lib/types.ts";
 
 describe("a token board opened for the first time", () => {
   it("has no reinforcer, five empty tokens and a blue board", () => {
@@ -705,6 +707,123 @@ describe("sounds", () => {
     for (const i of [0, 1, 2, 3, 4]) board.toggleToken(i);
 
     expect(board.completed).toBe(true);
+  });
+});
+
+describe("board color", () => {
+  it("changes the board color", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+
+    board.setBoardColor("purple");
+
+    expect(board.settings.boardColor).toBe("purple");
+  });
+
+  it("is remembered after a reload", () => {
+    const storage = memoryStorage();
+    createTokenBoard({ storage }).setBoardColor("neonYellow");
+
+    const after = createTokenBoard({ storage });
+
+    expect(after.settings.boardColor).toBe("neonYellow");
+  });
+
+  it.each(BOARD_COLORS.map((color) => color.id))(
+    "remembers %s after a reload",
+    (color) => {
+      const storage = memoryStorage();
+      createTokenBoard({ storage }).setBoardColor(color);
+
+      expect(createTokenBoard({ storage }).settings.boardColor).toBe(color);
+    },
+  );
+
+  it("ignores a color that is not in the palette", () => {
+    const storage = memoryStorage();
+    const board = createTokenBoard({ storage });
+    board.setBoardColor("green");
+
+    board.setBoardColor("chartreuse" as BoardColor);
+    board.setBoardColor(undefined as unknown as BoardColor);
+
+    expect(board.settings.boardColor).toBe("green");
+    expect(createTokenBoard({ storage }).settings.boardColor).toBe("green");
+  });
+
+  it.each([
+    ["an unknown color", "chartreuse"],
+    ["a differently cased color", "Purple"],
+    ["a number", 3],
+    ["null", null],
+    ["a list", ["red"]],
+  ])("falls back to blue for a saved %s", (_, saved) => {
+    const board = createTokenBoard({
+      storage: memoryStorage({
+        "token-board:settings": JSON.stringify({
+          tokenCount: 4,
+          boardColor: saved,
+          completedSound: false,
+        }),
+      }),
+    });
+
+    expect(board.settings).toEqual({
+      tokenCount: 4,
+      boardColor: "blue",
+      tokenEarnedSound: false,
+      completedSound: false,
+    });
+  });
+
+  it("leaves the tokens, reinforcer and other settings alone", () => {
+    const reinforcer = { kind: "arasaac", id: 2349, label: "bubbles" };
+    const storage = memoryStorage({
+      "token-board:board": JSON.stringify({
+        reinforcer,
+        earned: [true, true, true],
+      }),
+      "token-board:settings": JSON.stringify({
+        tokenCount: 3,
+        tokenEarnedSound: true,
+        completedSound: false,
+      }),
+    });
+    const sounds = recordingSounds();
+    const board = createTokenBoard({ storage, sounds });
+
+    board.setBoardColor("black");
+    const after = createTokenBoard({ storage });
+
+    for (const each of [board, after]) {
+      expect(each.board).toEqual({ reinforcer, earned: [true, true, true] });
+      expect(each.completed).toBe(true);
+      expect(each.settings).toEqual({
+        tokenCount: 3,
+        boardColor: "black",
+        tokenEarnedSound: true,
+        completedSound: false,
+      });
+    }
+    expect(sounds.played).toEqual([]);
+  });
+
+  it("keeps the board color when the token count or a sound changes", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setBoardColor("orange");
+
+    board.setTokenCount(7);
+    board.setCompletedSound(false);
+    board.clear();
+
+    expect(board.settings.boardColor).toBe("orange");
+  });
+
+  it("keeps working when saving fails", () => {
+    const board = createTokenBoard({ storage: brokenStorage() });
+
+    board.setBoardColor("pink");
+
+    expect(board.settings.boardColor).toBe("pink");
   });
 });
 

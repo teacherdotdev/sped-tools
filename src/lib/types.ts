@@ -1,6 +1,10 @@
 // Shared contracts between the board UI, the board state module and (later) the
 // symbol picker and backup. Change these only with care: saved boards, settings and
 // backup files all persist these shapes.
+import type { BoardColor } from "#lib/boardColors.ts";
+
+/** Board colors are listed (and their ids defined) in the palette, boardColors.ts. */
+export type { BoardColor };
 
 /** Skin colors for people in ARASAAC pictograms (same ids as first-then). */
 export const SKIN_TONES = [
@@ -55,9 +59,6 @@ export interface Board {
   /** One entry per token, left to right; `true` is an earned token. Always `tokenCount` long. */
   earned: boolean[];
 }
-
-/** Background color of the token board (the full palette arrives with board colors). */
-export type BoardColor = "blue";
 
 export interface Settings {
   /** How many tokens the student works toward, 1–10. */

@@ -1,12 +1,34 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
-  import { BOARD_COLOR_STYLES } from "#lib/boardColors.ts";
+  import {
+    BOARD_COLORS,
+    boardColorSwatch,
+    whiteNeedsOutline,
+  } from "#lib/boardColors.ts";
+  import BoardColorPicker from "#lib/components/BoardColorPicker.svelte";
   import Icon from "#lib/components/Icon.svelte";
+  import Modal from "#lib/components/Modal.svelte";
   import Reinforcer from "#lib/components/Reinforcer.svelte";
   import Token from "#lib/components/Token.svelte";
   import { app } from "#lib/state.svelte.ts";
 
-  const color = $derived(BOARD_COLOR_STYLES[app.settings.boardColor]);
+  const color = $derived(boardColorSwatch(app.settings.boardColor));
+  const light = $derived(color.text === "light");
+  /** On very light boards the white tokens and card get a thin outline. */
+  const outlined = $derived(whiteNeedsOutline(color));
+  let paletteOpen = $state(false);
+  const paletteRing = `conic-gradient(${BOARD_COLORS.filter(
+    (swatch) => swatch.group === "classroom",
+  )
+    .map((swatch) => swatch.hex)
+    .join(", ")}, ${BOARD_COLORS[0].hex})`;
+
+  // Match the browser's toolbar (where it has one) to the board.
+  $effect(() => {
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", color.hex);
+  });
   /** Tokens per row: up to 5 side by side, then a second row (top row filled first). */
   const perRow = $derived(Math.min(app.board.earned.length, 5));
   /**
@@ -15,11 +37,13 @@
    */
   const tokenMax = $derived(app.board.earned.length > 5 ? "16vh" : "22vh");
 
+  // Quiet pills: they darken (light text) or lighten (dark text) the board behind the
+  // label, which keeps it at least as readable as "I am working for".
   const control = $derived(
-    `inline-flex h-11 items-center rounded-full text-base font-semibold opacity-80 ring-1 transition hover:opacity-100 active:scale-95 ${
-      color.dark
-        ? "bg-white/10 ring-white/30 active:bg-white/20"
-        : "bg-black/5 ring-black/20 active:bg-black/10"
+    `inline-flex h-11 items-center rounded-full text-base font-semibold ring-1 transition active:scale-95 ${
+      light
+        ? "bg-black/15 ring-white/40 active:bg-black/30"
+        : "bg-white/25 ring-black/25 active:bg-white/45"
     }`,
   );
 
@@ -34,9 +58,9 @@
 </svelte:head>
 
 <main
-  class="flex h-screen-safe flex-col gap-[clamp(0.5rem,2.5vmin,1.5rem)] overflow-hidden px-[max(clamp(0.75rem,3vmin,2rem),env(safe-area-inset-left))] pt-[max(clamp(0.25rem,1vmin,0.75rem),env(safe-area-inset-top))] pb-[max(clamp(0.5rem,2vmin,1.25rem),env(safe-area-inset-bottom))] {color.dark
+  class="flex h-screen-safe flex-col gap-[clamp(0.5rem,2.5vmin,1.5rem)] overflow-hidden px-[max(clamp(0.75rem,3vmin,2rem),env(safe-area-inset-left))] pt-[max(clamp(0.25rem,1vmin,0.75rem),env(safe-area-inset-top))] pb-[max(clamp(0.5rem,2vmin,1.25rem),env(safe-area-inset-bottom))] {light
     ? 'text-white **:focus-visible:outline-white'
-    : 'text-slate-900'}"
+    : 'text-slate-900 **:focus-visible:outline-slate-900'}"
   style:background-color={color.hex}
 >
   <h1 class="sr-only">Token board</h1>
@@ -66,6 +90,7 @@
         <Reinforcer
           reinforcer={app.board.reinforcer}
           completed={app.completed}
+          {outlined}
         />
       </section>
     </div>
@@ -79,13 +104,39 @@
     aria-label="Tokens"
   >
     {#each app.board.earned as earned, index (index)}
-      <Token {index} {earned} ontoggle={() => app.toggleToken(index)} />
+      <Token
+        {index}
+        {earned}
+        {outlined}
+        ontoggle={() => app.toggleToken(index)}
+      />
     {/each}
   </div>
   <p class="sr-only" role="status">{app.completed ? "Completed" : ""}</p>
 
   <!-- Teacher controls: small and quiet so students leave them alone. -->
   <nav class="flex shrink-0 items-center justify-end gap-2" aria-label="Board">
+    <button
+      type="button"
+      class="{control} w-11 justify-center"
+      aria-label="Board color: {color.name}"
+      title="Board color"
+      aria-haspopup="dialog"
+      aria-expanded={paletteOpen}
+      onclick={() => (paletteOpen = true)}
+    >
+      <!-- The current color inside a thin ring of the palette, so it reads as "colors". -->
+      <span
+        class="flex size-6 items-center justify-center rounded-full"
+        style:background-image={paletteRing}
+        aria-hidden="true"
+      >
+        <span
+          class="size-4 rounded-full ring-1 ring-current/60"
+          style:background-color={color.hex}
+        ></span>
+      </span>
+    </button>
     <button
       type="button"
       class="{control} gap-1.5 px-4"
@@ -104,3 +155,18 @@
     </a>
   </nav>
 </main>
+
+{#if paletteOpen}
+  <Modal title="Board color" size="small" onclose={() => (paletteOpen = false)}>
+    <div class="flex justify-center overflow-y-auto p-5">
+      <BoardColorPicker
+        selected={app.settings.boardColor}
+        autofocus
+        onselect={(choice) => {
+          app.setBoardColor(choice);
+          paletteOpen = false;
+        }}
+      />
+    </div>
+  </Modal>
+{/if}
