@@ -62,6 +62,8 @@
   let cardAreaWidth = $state(0);
   let cardAreaHeight = $state(0);
   const cardSize = $derived(Math.min(cardAreaWidth, cardAreaHeight));
+  /** The empty space beside the centered card, which "I am working for" slides across. */
+  const cardSlack = $derived(Math.max(0, (cardAreaWidth - cardSize) / 2));
 </script>
 
 <svelte:head>
@@ -87,7 +89,8 @@
     class="flex min-h-0 flex-1 items-center gap-[clamp(1rem,4vmin,3rem)] portrait:flex-col portrait:items-stretch"
   >
     <p
-      class="text-[clamp(2rem,9vmin,6.5rem)] leading-[1.05] font-extrabold tracking-tight portrait:shrink-0 portrait:text-center landscape:flex-1"
+      class="text-[clamp(2rem,9vmin,6.5rem)] leading-[1.05] font-extrabold tracking-tight portrait:shrink-0 portrait:text-center landscape:flex-1 landscape:translate-x-(--card-slack) landscape:text-right"
+      style:--card-slack="{cardSlack}px"
     >
       I am working for
     </p>
