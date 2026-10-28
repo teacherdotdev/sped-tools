@@ -11,6 +11,14 @@
   $effect(() => {
     keepRecolored([app.board.reinforcer, ...app.recents, ...app.favorites]);
   });
+
+  // High contrast styles (`hc:` in layout.css) follow this attribute. It's on the
+  // document, not the board, so the symbol picker's sheet shows line art the same way.
+  $effect(() => {
+    const root = document.documentElement;
+    if (app.settings.highContrast) root.dataset.contrast = "high";
+    else delete root.dataset.contrast;
+  });
 </script>
 
 <svelte:head>

@@ -82,6 +82,11 @@ export interface Settings {
   language: Language;
   /** Skin and hair color a symbol search starts with (changeable per search). */
   appearance: Appearance;
+  /**
+   * For students with low vision: pictograms are drawn as bright line art on a black
+   * reinforcer card (and in the symbol picker), whatever the board color.
+   */
+  highContrast: boolean;
 }
 
 export const MIN_TOKENS = 1;
@@ -108,6 +113,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: "en",
   // ARASAAC's own default drawing colors.
   appearance: { skin: "light", hair: "brown" },
+  highContrast: false,
 };
 
 /**

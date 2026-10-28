@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { BOARD_COLORS } from "#lib/boardColors.ts";
 import type { Sound } from "#lib/sounds.ts";
-import { createTokenBoard } from "#lib/state.svelte.ts";
-import type { BoardColor, SymbolRef } from "#lib/types.ts";
+import { createTokenBoard, type TokenBoard } from "#lib/state.svelte.ts";
+import type {
+  Appearance,
+  BoardColor,
+  Language,
+  SymbolRef,
+} from "#lib/types.ts";
 
 describe("a token board opened for the first time", () => {
   it("has no reinforcer, five empty tokens and a blue board", () => {
@@ -306,6 +311,7 @@ describe("reloading", () => {
       completedSound: true,
       language: "en",
       appearance: { skin: "light", hair: "brown" },
+      highContrast: false,
     });
   });
 });
@@ -414,6 +420,7 @@ describe("broken or missing saved data", () => {
       completedSound: true,
       language: "en",
       appearance: { skin: "light", hair: "brown" },
+      highContrast: false,
     });
     expect(board.board.earned).toHaveLength(5);
   });
@@ -656,6 +663,7 @@ describe("sounds", () => {
       completedSound: true,
       language: "en",
       appearance: { skin: "light", hair: "brown" },
+      highContrast: false,
     });
   });
 
@@ -780,6 +788,7 @@ describe("board color", () => {
       completedSound: false,
       language: "en",
       appearance: { skin: "light", hair: "brown" },
+      highContrast: false,
     });
   });
 
@@ -812,6 +821,7 @@ describe("board color", () => {
         completedSound: false,
         language: "en",
         appearance: { skin: "light", hair: "brown" },
+        highContrast: false,
       });
     }
     expect(sounds.played).toEqual([]);
@@ -1243,6 +1253,221 @@ describe("symbol search settings", () => {
 
     expect(board.settings.language).toBe("en");
     expect(board.settings.appearance).toEqual({ skin: "light", hair: "black" });
+  });
+
+  it("change the search language and remember it after a reload", () => {
+    const storage = memoryStorage();
+    const before = createTokenBoard({ storage });
+
+    before.setLanguage("es");
+
+    expect(before.settings.language).toBe("es");
+    expect(createTokenBoard({ storage }).settings.language).toBe("es");
+  });
+
+  it("ignore a language the search doesn't offer", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setLanguage("es");
+
+    board.setLanguage("fr" as Language);
+
+    expect(board.settings.language).toBe("es");
+  });
+
+  it("change the default skin and hair and remember them after a reload", () => {
+    const storage = memoryStorage();
+    const before = createTokenBoard({ storage });
+
+    before.setAppearance({ skin: "dark", hair: "black" });
+
+    expect(before.settings.appearance).toEqual({ skin: "dark", hair: "black" });
+    expect(createTokenBoard({ storage }).settings.appearance).toEqual({
+      skin: "dark",
+      hair: "black",
+    });
+  });
+
+  it("ignore an unknown skin or hair color", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setAppearance({ skin: "tan", hair: "red" });
+
+    board.setAppearance({
+      skin: "green",
+      hair: "black",
+    } as unknown as Appearance);
+    board.setAppearance({
+      skin: "dark",
+      hair: "blue",
+    } as unknown as Appearance);
+    board.setAppearance(null as unknown as Appearance);
+
+    expect(board.settings.appearance).toEqual({ skin: "tan", hair: "red" });
+  });
+
+  it("keep their own copy of the appearance they were given", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    const appearance: Appearance = { skin: "tan", hair: "red" };
+    board.setAppearance(appearance);
+
+    appearance.skin = "deep";
+
+    expect(board.settings.appearance).toEqual({ skin: "tan", hair: "red" });
+  });
+});
+
+describe("settings that don't touch the board", () => {
+  it.each<[string, (board: TokenBoard) => void]>([
+    ["the search language", (board) => board.setLanguage("es")],
+    [
+      "the default appearance",
+      (board) => board.setAppearance({ skin: "deep", hair: "white" }),
+    ],
+    ["high contrast", (board) => board.setHighContrast(true)],
+    ["clearing recents", (board) => board.clearRecents()],
+  ])(
+    "changing %s keeps the tokens, reinforcer and sounds as they were",
+    (_, change) => {
+      const sounds = recordingSounds();
+      const storage = memoryStorage();
+      const board = createTokenBoard({ storage, sounds });
+      board.setTokenCount(3);
+      board.setBoardColor("purple");
+      board.setReinforcer(bubbles);
+      for (const i of [0, 1, 2]) board.toggleToken(i);
+      sounds.played.length = 0;
+      const settings = board.settings;
+
+      change(board);
+
+      const after = createTokenBoard({ storage });
+      for (const each of [board, after]) {
+        expect(each.board).toEqual({
+          reinforcer: bubbles,
+          earned: [true, true, true],
+        });
+        expect(each.completed).toBe(true);
+        expect(each.settings.tokenCount).toBe(3);
+        expect(each.settings.boardColor).toBe("purple");
+        expect(each.settings.tokenEarnedSound).toBe(settings.tokenEarnedSound);
+        expect(each.settings.completedSound).toBe(settings.completedSound);
+      }
+      expect(sounds.played).toEqual([]);
+    },
+  );
+
+  it("each setting leaves the others as they were", () => {
+    const storage = memoryStorage();
+    const board = createTokenBoard({ storage });
+
+    board.setLanguage("es");
+    board.setAppearance({ skin: "deep", hair: "white" });
+    board.setHighContrast(true);
+
+    expect(createTokenBoard({ storage }).settings).toEqual({
+      tokenCount: 5,
+      boardColor: "blue",
+      tokenEarnedSound: false,
+      completedSound: true,
+      language: "es",
+      appearance: { skin: "deep", hair: "white" },
+      highContrast: true,
+    });
+  });
+});
+
+describe("high contrast", () => {
+  it("is off by default", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+
+    expect(board.settings.highContrast).toBe(false);
+  });
+
+  it("turns on and off and is remembered after a reload", () => {
+    const storage = memoryStorage();
+    const board = createTokenBoard({ storage });
+
+    board.setHighContrast(true);
+    expect(board.settings.highContrast).toBe(true);
+    expect(createTokenBoard({ storage }).settings.highContrast).toBe(true);
+
+    board.setHighContrast(false);
+    expect(board.settings.highContrast).toBe(false);
+    expect(createTokenBoard({ storage }).settings.highContrast).toBe(false);
+  });
+
+  it.each([["yes"], [1], [null], [{}]])(
+    "falls back to off when the saved value is %j",
+    (saved) => {
+      const board = createTokenBoard({
+        storage: memoryStorage({
+          "token-board:settings": JSON.stringify({
+            boardColor: "green",
+            highContrast: saved,
+          }),
+        }),
+      });
+
+      expect(board.settings.highContrast).toBe(false);
+      expect(board.settings.boardColor).toBe("green");
+    },
+  );
+
+  it("keeps working when saving fails", () => {
+    const board = createTokenBoard({ storage: brokenStorage() });
+
+    board.setHighContrast(true);
+
+    expect(board.settings.highContrast).toBe(true);
+  });
+});
+
+describe("clearing recents", () => {
+  it("empties the recent list but leaves favorites alone", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setReinforcer(bubbles);
+    board.setReinforcer(ipad);
+    board.setReinforcer(snack);
+    board.toggleFavorite(ipad);
+
+    board.clearRecents();
+
+    expect(board.recents).toEqual([]);
+    expect(board.favorites).toEqual([ipad]);
+    expect(board.isFavorite(ipad)).toBe(true);
+  });
+
+  it("is remembered after a reload", () => {
+    const storage = memoryStorage();
+    const board = createTokenBoard({ storage });
+    board.setReinforcer(bubbles);
+    board.setReinforcer(ipad);
+    board.toggleFavorite(bubbles);
+
+    board.clearRecents();
+
+    const after = createTokenBoard({ storage });
+    expect(after.recents).toEqual([]);
+    expect(after.favorites).toEqual([bubbles]);
+  });
+
+  it("starts the list again with the next reinforcer", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+    board.setReinforcer(bubbles);
+    board.setReinforcer(ipad);
+    board.clearRecents();
+
+    board.setReinforcer(snack);
+
+    expect(board.recents).toEqual([snack]);
+  });
+
+  it("does nothing when there are no recents", () => {
+    const board = createTokenBoard({ storage: memoryStorage() });
+
+    board.clearRecents();
+
+    expect(board.recents).toEqual([]);
+    expect(board.favorites).toEqual([]);
   });
 });
 

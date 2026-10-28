@@ -25,8 +25,10 @@ import {
   SKIN_TONES,
   STORAGE_KEYS,
   symbolKey,
+  type Appearance,
   type Board,
   type BoardColor,
+  type Language,
   type Settings,
   type SymbolLibrary,
   type SymbolRef,
@@ -94,9 +96,21 @@ function toTokenCount(value: unknown): number {
   return Math.min(MAX_TOKENS, Math.max(MIN_TOKENS, value));
 }
 
+/** Each color checked on its own, so one bad color keeps the other. */
+function toAppearance(value: unknown): Appearance {
+  const raw = isRecord(value) ? value : {};
+  return {
+    skin: isOneOf(SKIN_TONES, raw.skin)
+      ? raw.skin
+      : DEFAULT_SETTINGS.appearance.skin,
+    hair: isOneOf(HAIR_COLORS, raw.hair)
+      ? raw.hair
+      : DEFAULT_SETTINGS.appearance.hair,
+  };
+}
+
 function toSettings(value: unknown): Settings {
   const raw = isRecord(value) ? value : {};
-  const appearance = isRecord(raw.appearance) ? raw.appearance : {};
   return {
     tokenCount: toTokenCount(raw.tokenCount),
     boardColor: isBoardColor(raw.boardColor)
@@ -113,14 +127,11 @@ function toSettings(value: unknown): Settings {
     language: isOneOf(LANGUAGES, raw.language)
       ? raw.language
       : DEFAULT_SETTINGS.language,
-    appearance: {
-      skin: isOneOf(SKIN_TONES, appearance.skin)
-        ? appearance.skin
-        : DEFAULT_SETTINGS.appearance.skin,
-      hair: isOneOf(HAIR_COLORS, appearance.hair)
-        ? appearance.hair
-        : DEFAULT_SETTINGS.appearance.hair,
-    },
+    appearance: toAppearance(raw.appearance),
+    highContrast:
+      typeof raw.highContrast === "boolean"
+        ? raw.highContrast
+        : DEFAULT_SETTINGS.highContrast,
   };
 }
 
@@ -296,6 +307,44 @@ export class TokenBoard implements SymbolLibrary {
   setCompletedSound(on: boolean): void {
     if (on === this.settings.completedSound) return;
     this.#setSettings({ ...this.settings, completedSound: on });
+  }
+
+  /** Search ARASAAC in English or Spanish. A language the search doesn't offer is ignored. */
+  setLanguage(language: Language): void {
+    if (!isOneOf(LANGUAGES, language) || language === this.settings.language) {
+      return;
+    }
+    this.#setSettings({ ...this.settings, language });
+  }
+
+  /**
+   * Set the skin and hair color each symbol search starts with. An appearance with an
+   * unknown skin or hair color is ignored.
+   */
+  setAppearance(appearance: Appearance): void {
+    if (
+      !isRecord(appearance) ||
+      !isOneOf(SKIN_TONES, appearance.skin) ||
+      !isOneOf(HAIR_COLORS, appearance.hair)
+    ) {
+      return;
+    }
+    const { skin, hair } = appearance;
+    const current = this.settings.appearance;
+    if (skin === current.skin && hair === current.hair) return;
+    this.#setSettings({ ...this.settings, appearance: { skin, hair } });
+  }
+
+  /** Turn high contrast (bright line-art symbols on black) on or off. */
+  setHighContrast(on: boolean): void {
+    if (typeof on !== "boolean" || on === this.settings.highContrast) return;
+    this.#setSettings({ ...this.settings, highContrast: on });
+  }
+
+  /** Empty the Recent list, leaving favorites as they are. */
+  clearRecents(): void {
+    if (this.recents.length === 0) return;
+    this.#setRecents([]);
   }
 
   /**

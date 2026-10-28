@@ -1,7 +1,8 @@
 <!--
   Full-screen sheet for choosing a symbol: Recent & Favorites or ARASAAC search.
   It doesn't touch the board state: the teacher's saved symbols come in as a
-  `SymbolLibrary`, and search settings and the choice go through props.
+  `SymbolLibrary`, and search settings and the choice go through props. With
+  `lineArt` (high contrast) every pictogram is shown as the board will show it.
   To add a tab (e.g. "My photos"), add it to `Tab`, `tabs` and `visited`, and add
   its panel after the search panel.
 -->
@@ -26,6 +27,7 @@
     library,
     language,
     defaultAppearance,
+    lineArt = false,
     onselect,
     onclose,
   }: {
@@ -37,6 +39,8 @@
     language: Language;
     /** Skin and hair color a search starts with (changeable per search). */
     defaultAppearance: Appearance;
+    /** Show pictograms as bright line art on black tiles (high contrast). */
+    lineArt?: boolean;
     onselect: (ref: SymbolRef) => void;
     onclose: () => void;
   } = $props();
@@ -85,13 +89,13 @@
   <li class="relative">
     <button
       type="button"
-      class="flex aspect-[4/5] w-full flex-col items-center gap-1 rounded-xl border-2 border-slate-200 bg-white p-2 transition hover:border-accent active:scale-95"
+      class="flex aspect-[4/5] w-full flex-col items-center gap-1 rounded-xl border-2 border-slate-200 bg-white p-2 transition hover:border-accent active:scale-95 hc:border-black hc:bg-black hc:text-white"
       onclick={() => onselect(ref)}
       aria-label={ref.label || "Symbol with no word"}
     >
       <span class="relative block min-h-0 w-full flex-1">
         <span class="absolute inset-0 flex items-center justify-center">
-          <SymbolImage symbol={ref} size={300} />
+          <SymbolImage symbol={ref} size={300} {lineArt} />
         </span>
       </span>
       <span
@@ -104,7 +108,7 @@
       type="button"
       class="absolute top-0 right-0 inline-flex size-11 items-center justify-center rounded-full {favorite
         ? 'text-amber-500'
-        : 'text-slate-400'}"
+        : 'text-slate-400 hc:text-neutral-400'}"
       onclick={() => library.toggleFavorite(ref)}
       aria-pressed={favorite}
       aria-label={favorite
@@ -209,7 +213,7 @@
       hidden={tab !== "search"}
     >
       {#if visited.search}
-        <ArasaacSearch {language} {defaultAppearance} {onselect} />
+        <ArasaacSearch {language} {defaultAppearance} {lineArt} {onselect} />
       {/if}
     </div>
   </div>

@@ -23,11 +23,14 @@
   let {
     language,
     defaultAppearance,
+    lineArt = false,
     onselect,
   }: {
     language: Language;
     /** Skin and hair color this search starts with; the teacher can change it here. */
     defaultAppearance: Appearance;
+    /** Show results as bright line art on black (high contrast). */
+    lineArt?: boolean;
     onselect: (ref: SymbolRef) => void;
   } = $props();
 
@@ -256,9 +259,9 @@
             type="button"
             onclick={() => choose(result)}
             aria-label={result.keyword}
-            class="flex h-full w-full flex-col items-center gap-1 rounded-2xl border-2 border-slate-200 bg-white p-2 text-slate-900 active:border-sky-600 active:bg-sky-50"
+            class="flex h-full w-full flex-col items-center gap-1 rounded-2xl border-2 border-slate-200 bg-white p-2 text-slate-900 active:border-sky-600 active:bg-sky-50 hc:border-black hc:bg-black hc:text-white hc:active:border-sky-400 hc:active:bg-neutral-900"
           >
-            {#if needsRecolor(look)}
+            {#if lineArt || needsRecolor(look)}
               <span class="block aspect-square w-full">
                 <SymbolImage
                   symbol={{
@@ -267,6 +270,7 @@
                     label: result.keyword,
                     ...look,
                   }}
+                  {lineArt}
                 />
               </span>
             {:else}

@@ -95,6 +95,7 @@
           reinforcer={app.board.reinforcer}
           completed={app.completed}
           {outlined}
+          lineArt={app.settings.highContrast}
           onpick={() => (pickerOpen = true)}
           oneditword={() => (wordEditorOpen = true)}
         />
@@ -168,6 +169,7 @@
     library={app}
     language={app.settings.language}
     defaultAppearance={app.settings.appearance}
+    lineArt={app.settings.highContrast}
     onselect={(ref) => {
       app.setReinforcer(ref);
       pickerOpen = false;

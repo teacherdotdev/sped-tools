@@ -6,10 +6,11 @@
 -->
 <script lang="ts">
   import { resolve } from "$app/paths";
+  import AppearancePicker from "#lib/arasaac/AppearancePicker.svelte";
   import BoardColorPicker from "#lib/components/BoardColorPicker.svelte";
   import Icon from "#lib/components/Icon.svelte";
   import { app } from "#lib/state.svelte.ts";
-  import { MAX_TOKENS, MIN_TOKENS } from "#lib/types.ts";
+  import { MAX_TOKENS, MIN_TOKENS, type Language } from "#lib/types.ts";
 
   interface Choice {
     label: string;
@@ -31,6 +32,19 @@
     }),
   );
 
+  const languages: { id: Language; label: string }[] = [
+    { id: "en", label: "English" },
+    { id: "es", label: "Español" },
+  ];
+
+  const languageChoices: Choice[] = $derived(
+    languages.map((lang) => ({
+      label: lang.label,
+      checked: app.settings.language === lang.id,
+      select: () => app.setLanguage(lang.id),
+    })),
+  );
+
   interface Toggle {
     id: string;
     title: string;
@@ -38,6 +52,15 @@
     on: boolean;
     set: (on: boolean) => void;
   }
+
+  const highContrastToggle: Toggle = $derived({
+    id: "high-contrast",
+    title: "High contrast",
+    description:
+      "For students with low vision: symbols are drawn as bright yellow lines on a black card.",
+    on: app.settings.highContrast,
+    set: (on) => app.setHighContrast(on),
+  });
 
   const soundToggles: Toggle[] = $derived([
     {
@@ -63,6 +86,33 @@
   const sectionTitle =
     "px-1 pb-2 text-sm font-bold tracking-wide text-slate-500 uppercase";
 </script>
+
+<!-- A row of choices where exactly one is picked, e.g. the search language. -->
+{#snippet segmented(name: string, labelledby: string, choices: Choice[])}
+  <div
+    role="radiogroup"
+    aria-labelledby={labelledby}
+    class="inline-flex shrink-0 self-start rounded-full bg-slate-100 p-1 sm:self-auto"
+  >
+    {#each choices as choice (choice.label)}
+      <label
+        class="relative inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 font-semibold whitespace-nowrap has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-blue-700 {choice.checked
+          ? 'bg-accent text-white shadow'
+          : 'text-slate-700'}"
+      >
+        <input
+          type="radio"
+          {name}
+          class="sr-only"
+          aria-label={choice.ariaLabel}
+          checked={choice.checked}
+          onchange={choice.select}
+        />
+        {choice.label}
+      </label>
+    {/each}
+  </div>
+{/snippet}
 
 <!-- An on/off switch row: the title names the switch, the description explains it. -->
 {#snippet toggleRow(toggle: Toggle)}
@@ -176,6 +226,8 @@
             onselect={(color) => app.setBoardColor(color)}
           />
         </div>
+
+        {@render toggleRow(highContrastToggle)}
       </div>
     </section>
 
@@ -185,6 +237,55 @@
         {#each soundToggles as toggle (toggle.id)}
           {@render toggleRow(toggle)}
         {/each}
+      </div>
+    </section>
+
+    <section aria-labelledby="symbols-title">
+      <h2 id="symbols-title" class={sectionTitle}>Symbols</h2>
+      <div class={card}>
+        <div class={row}>
+          <div>
+            <h3 id="language-title" class="font-semibold">Search language</h3>
+            <p class="text-sm text-slate-600">
+              Also used for the words under symbols you pick.
+            </p>
+          </div>
+          {@render segmented("language", "language-title", languageChoices)}
+        </div>
+
+        <div class="flex flex-col gap-3 py-4">
+          <div>
+            <h3 class="font-semibold">People in symbols</h3>
+            <p class="text-sm text-slate-600">
+              Skin and hair color each search starts with. You can change it in
+              the search too.
+            </p>
+          </div>
+          <AppearancePicker
+            name="default-appearance"
+            value={app.settings.appearance}
+            onchange={(appearance) => app.setAppearance(appearance)}
+          />
+        </div>
+
+        <div class={row}>
+          <div>
+            <h3 class="font-semibold">Recent symbols</h3>
+            <p class="text-sm text-slate-600" role="status">
+              {app.recents.length} recent, {app.favorites.length}
+              {app.favorites.length === 1 ? "favorite" : "favorites"}. Clearing
+              recents keeps your favorites.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="min-h-11 shrink-0 self-start rounded-full border-2 border-slate-300 px-4 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:self-auto"
+            disabled={app.recents.length === 0}
+            onclick={() => app.clearRecents()}
+          >
+            Clear recents
+          </button>
+        </div>
       </div>
     </section>
   </main>
