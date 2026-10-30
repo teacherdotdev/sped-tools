@@ -62,8 +62,13 @@
   let cardAreaWidth = $state(0);
   let cardAreaHeight = $state(0);
   const cardSize = $derived(Math.min(cardAreaWidth, cardAreaHeight));
-  /** The empty space beside the centered card, which "I am working for" slides across. */
+  /** The empty space beside the centered card, which "I am working for" reaches across. */
   const cardSlack = $derived(Math.max(0, (cardAreaWidth - cardSize) / 2));
+  /** The font size that just fits "I am working for" on one line of its box. */
+  let labelWidth100 = $state(0);
+  const labelFit = $derived(
+    labelWidth100 ? `${(98 / labelWidth100) * 100}cqw` : "100vw",
+  );
 </script>
 
 <svelte:head>
@@ -130,10 +135,29 @@
     class="flex min-h-0 flex-1 items-center gap-[clamp(1rem,4vmin,3rem)] portrait:flex-col portrait:items-stretch"
   >
     <p
-      class="text-[clamp(2rem,9vmin,6.5rem)] leading-[1.05] font-extrabold tracking-tight portrait:shrink-0 portrait:text-center landscape:flex-1 landscape:translate-x-(--card-slack) landscape:text-right"
-      style:--card-slack="{cardSlack}px"
+      class="relative leading-[1.05] font-extrabold tracking-tight portrait:shrink-0 portrait:text-center landscape:flex-1 landscape:text-right"
     >
-      I am working for
+      <!-- Reaches across the empty space beside the card, and shrinks the words to stay
+           on one line there (down to 2rem, then they wrap). -->
+      <span
+        class="@container block landscape:-mr-(--card-slack)"
+        style:--card-slack="{cardSlack}px"
+      >
+        <span
+          class="block text-balance"
+          style:font-size="max(2rem, min(clamp(2rem, 9vmin, 6.5rem), {labelFit}))"
+        >
+          I am working for
+        </span>
+      </span>
+      <!-- The words' one-line width at 100px, to size them from. -->
+      <span
+        class="invisible absolute top-0 left-0 w-max text-[100px] whitespace-nowrap"
+        aria-hidden="true"
+        bind:clientWidth={labelWidth100}
+      >
+        I am working for
+      </span>
     </p>
     <div
       class="flex min-h-0 min-w-0 flex-1 items-center justify-center self-stretch overflow-hidden landscape:flex-[1.25]"
