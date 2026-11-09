@@ -1,5 +1,5 @@
 <script lang="ts">
-  import InfoPage from "#lib/components/InfoPage.svelte";
+  import InfoPage from "@sped-tools/shared/components/InfoPage.svelte";
 
   const link = "font-semibold text-accent-dark underline underline-offset-2";
 </script>

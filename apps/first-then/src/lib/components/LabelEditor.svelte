@@ -1,9 +1,9 @@
 <!-- Small sheet for changing the word shown under a symbol. -->
 <script lang="ts">
-  import { MAX_LABEL_LENGTH } from "#lib/state.svelte.ts";
+  import { MAX_LABEL_LENGTH } from "#lib/types.ts";
   import type { SymbolRef } from "#lib/types.ts";
-  import Modal from "./Modal.svelte";
-  import SymbolImage from "./SymbolImage.svelte";
+  import Modal from "@sped-tools/shared/components/Modal.svelte";
+  import SymbolImage from "@sped-tools/shared/components/SymbolImage.svelte";
 
   let {
     heading,

@@ -13,9 +13,10 @@ of your own photos for each side; tap the FIRST picture to mark it done.
 ## Development
 
 ```sh
+# from the repo root (see the root README):
 bun install
-# from the workspace root — never run `bun run dev` directly:
-./scripts/agent-dev.mjs first-then --no-pocketbase
+bun run dev:first-then
+# in this folder:
 bun run check && bun run lint && bun run build
 ```
 
@@ -24,8 +25,8 @@ at build time (declared in `src/env.ts`). Set it on the **Production** environme
 Vercel only, so local and preview builds count no visits.
 
 Code layout: `src/lib/state.svelte.ts` and `src/lib/components/` (board UI),
-`src/lib/arasaac/` (symbol search + attribution), `src/lib/uploads/` (IndexedDB
-photos, resizing, backup zip). Shared types are in `src/lib/types.ts`.
+`src/lib/types.ts` (board and settings). Symbol search, photos, backups and the
+symbol picker come from `packages/shared` (see the root README).
 
 ## Licensing
 

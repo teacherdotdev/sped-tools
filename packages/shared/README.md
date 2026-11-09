@@ -1,0 +1,34 @@
+# @sped-tools/shared
+
+Code every SpEd Tools app uses. Apps import files directly by path, e.g.
+
+```ts
+import SymbolPicker from "@sped-tools/shared/components/SymbolPicker.svelte";
+import { symbolKey, type SymbolRef } from "@sped-tools/shared/types.ts";
+```
+
+| Path          | What it is                                                                 |
+| ------------- | -------------------------------------------------------------------------- |
+| `app.ts`      | `configureApp()`: which app is running (names storage, databases, backups) |
+| `types.ts`    | Symbols, photos, skin/hair appearance, language                            |
+| `theme.css`   | Tailwind, colors, fonts, the `hc:` high-contrast variant                   |
+| `arasaac/`    | ARASAAC search, recoloring, saved pictograms, attribution                  |
+| `uploads/`    | The teacher's photos (IndexedDB), camera, backup .zip and its settings UI  |
+| `components/` | Symbol picker, symbol image, modal, icon, about/privacy shell, brand menu  |
+
+## Using it in an app
+
+1. Add `"@sped-tools/shared": "workspace:*"` to the app's `dependencies`.
+2. Start `src/routes/layout.css` with `@import "@sped-tools/shared/theme.css";`.
+3. Call `configureApp(APP_CONFIG)` in `src/routes/+layout.ts`, with the app's id (from
+   `APP_NAMES` in `app.ts`) and the names of its localStorage entries. **Never change
+   an app's id**: it names the browser storage holding teachers' boards and photos.
+4. Add `"../../packages/shared/src"` to the app's `tsconfig.json` `include`, so
+   `bun run check` type-checks the shared code against the app. Shared components
+   link to `/`, `/about` and `/privacy`, so the app needs those pages.
+
+Shared code never imports from an app. When an app needs something different, pass
+it in (a prop or a callback), as `SymbolPicker` does with its `library` and `onclear`.
+
+`bun run lint` and `bun run test` work in this folder; type checking happens in the
+apps.

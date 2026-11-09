@@ -12,10 +12,10 @@ is earned the board is completed, and **Clear** gets it ready to start again.
 ## Development
 
 ```sh
+# from the repo root (see the root README):
 bun install
-# from the workspace root (/home/duncan/edtech-a-thon); never run `bun run dev` directly:
-./scripts/agent-dev.mjs digital-token-board --no-pocketbase
-# back in this directory:
+bun run dev:token-board
+# in this folder:
 bun run check && bun run lint && bun run test && bun run build
 ```
 

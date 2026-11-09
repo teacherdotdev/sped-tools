@@ -1,10 +1,10 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import Board from "#lib/components/Board.svelte";
-  import BrandMenu from "#lib/components/BrandMenu.svelte";
-  import Icon from "#lib/components/Icon.svelte";
+  import BrandMenu from "@sped-tools/shared/components/BrandMenu.svelte";
+  import Icon from "@sped-tools/shared/components/Icon.svelte";
   import LabelEditor from "#lib/components/LabelEditor.svelte";
-  import SymbolPicker from "#lib/components/SymbolPicker.svelte";
+  import SymbolPicker from "@sped-tools/shared/components/SymbolPicker.svelte";
   import { app, headingFor } from "#lib/state.svelte.ts";
   import type { BoardState, SymbolRef } from "#lib/types.ts";
 
@@ -55,7 +55,9 @@
   <h1 class="sr-only">First / Then board</h1>
 
   <nav class="flex shrink-0 items-center gap-2 print:hidden" aria-label="Board">
-    <BrandMenu />
+    <BrandMenu
+      buttonClass="hover:bg-white active:bg-white aria-expanded:bg-white"
+    />
     <button
       type="button"
       class="ml-auto inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-base font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200 transition active:bg-slate-100 disabled:opacity-40 hc:bg-neutral-800 hc:text-neutral-200 hc:ring-neutral-600 hc:active:bg-neutral-700"
@@ -103,14 +105,20 @@
 
 {#if pickerFor !== null}
   {@const slot = pickerFor}
+  {@const heading = headingFor(app.settings, slot)}
   <SymbolPicker
-    heading={headingFor(app.settings, slot)}
-    current={app.board.slots[slot]}
+    title="Choose {heading}"
+    library={app}
+    language={app.settings.language}
+    defaultAppearance={app.settings.appearance}
+    clearLabel="Clear {heading}"
     onselect={pick}
-    onremove={() => {
-      app.clearSlot(slot);
-      pickerFor = null;
-    }}
+    onclear={app.board.slots[slot]
+      ? () => {
+          app.clearSlot(slot);
+          pickerFor = null;
+        }
+      : undefined}
     onclose={() => (pickerFor = null)}
   />
 {/if}

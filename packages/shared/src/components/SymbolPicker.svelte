@@ -28,7 +28,9 @@
     language,
     defaultAppearance,
     lineArt = false,
+    clearLabel = "Clear",
     onselect,
+    onclear,
     onclose,
   }: {
     /** Sheet title, e.g. "Choose a reinforcer". */
@@ -41,7 +43,11 @@
     defaultAppearance: Appearance;
     /** Show pictograms as bright line art on black tiles (high contrast). */
     lineArt?: boolean;
+    /** Text of the clear button, e.g. "Clear FIRST". */
+    clearLabel?: string;
     onselect: (ref: SymbolRef) => void;
+    /** Empty the spot being filled; the clear button shows only when this is given. */
+    onclear?: () => void;
     onclose: () => void;
   } = $props();
 
@@ -240,8 +246,20 @@
   </div>
 
   {#snippet footer()}
-    <div class="text-xs text-slate-500">
-      <Attribution />
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <div class="min-w-0 flex-1 text-xs text-slate-500">
+        <Attribution />
+      </div>
+      {#if onclear}
+        <button
+          type="button"
+          class="inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-semibold text-red-700 hover:bg-red-50"
+          onclick={onclear}
+        >
+          <Icon name="trash" class="size-5" />
+          {clearLabel}
+        </button>
+      {/if}
     </div>
   {/snippet}
 </Modal>

@@ -81,7 +81,6 @@ const SAFE_ID = /^[A-Za-z0-9_-]{1,200}$/;
 /** `images/<name>.<ext>`: one plain file name, no folders, dots only before the extension. */
 const SAFE_IMAGE_PATH = /^images\/[A-Za-z0-9_-]{1,100}\.(jpg|png|gif|webp)$/;
 
-
 export function extensionForType(type: string): string {
   return ALLOWED_TYPES[type] ?? "jpg";
 }

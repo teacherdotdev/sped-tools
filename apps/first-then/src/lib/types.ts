@@ -1,27 +1,15 @@
-// Shared contracts between the board UI, the ARASAAC integration and user uploads.
-// Change these only with care: board state, recents/favorites and backup files all
-// persist these shapes.
+// First / Then's own contracts: the board and its settings. Change these only with
+// care: board state, recents/favorites and backup files all persist these shapes.
 
-/** A symbol placed on the board, in recents, or in favorites. */
-export type SymbolRef =
-  | {
-      kind: "arasaac";
-      /** ARASAAC pictogram id (`_id` from the API). */
-      id: number;
-      /** Word shown under the symbol. Starts as the ARASAAC keyword; teacher may edit. */
-      label: string;
-      /** Skin color of the people drawn; omitted for ARASAAC's default (or no people). */
-      skin?: SkinTone;
-      /** Hair color of the people drawn; omitted for ARASAAC's default (or no people). */
-      hair?: HairColor;
-    }
-  | {
-      kind: "upload";
-      /** Id of the image record in IndexedDB (see `#lib/uploads/db`). */
-      id: string;
-      /** Word shown under the symbol. Starts as the upload's name; teacher may edit. */
-      label: string;
-    };
+// Symbols, photos, appearance and language are shared by every app.
+export * from "@sped-tools/shared/types.ts";
+
+import {
+  DEFAULT_APPEARANCE,
+  type Appearance,
+  type Language,
+  type SymbolRef,
+} from "@sped-tools/shared/types.ts";
 
 /** How many steps the board shows, left to right. */
 export type SlotCount = 2 | 3 | 4;
@@ -39,35 +27,9 @@ export interface BoardState {
   done: boolean[];
 }
 
-export type Language = "en" | "es";
-
-/**
- * Skin colors for people in pictograms: ARASAAC's five, then three deeper tones the
- * app paints itself (see `#lib/arasaac/appearance`).
- */
-export type SkinTone =
-  | "light"
-  | "lightGolden"
-  | "medium"
-  | "tan"
-  | "dark"
-  | "darker"
-  | "deep"
-  | "deepest";
-
 /** Background color of a step's card on the board (the symbol box stays white). */
 export type CardColor =
   "white" | "red" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink";
-
-/** ARASAAC's seven hair colors for people in pictograms. */
-export type HairColor =
-  "blonde" | "red" | "brown" | "darkBrown" | "black" | "gray" | "white";
-
-/** How people in ARASAAC pictograms are colored. */
-export interface Appearance {
-  skin: SkinTone;
-  hair: HairColor;
-}
 
 export interface Settings {
   slotCount: SlotCount;
@@ -83,17 +45,10 @@ export interface Settings {
   appearance: Appearance;
 }
 
-/** A photo or picture the teacher uploaded, stored only on this device. */
-export interface UploadRecord {
-  id: string;
-  /** Default label, e.g. "Mom" or "trampoline". */
-  name: string;
-  /** Resized image (JPEG or PNG), max ~512px on the long edge. */
-  blob: Blob;
-  createdAt: number;
-}
-
-/** Stable keys for small JSON state in localStorage. */
+/**
+ * Keys for small JSON state in localStorage. Each is `<app id>:<name>`, matching
+ * `APP_CONFIG` in app.ts, so a backup saves every one of them.
+ */
 export const STORAGE_KEYS = {
   board: "first-then:board",
   settings: "first-then:settings",
@@ -115,8 +70,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   language: "en",
   highContrast: false,
-  // ARASAAC's own default drawing colors.
-  appearance: { skin: "light", hair: "brown" },
+  appearance: { ...DEFAULT_APPEARANCE },
 };
 
 export function emptyBoard(): BoardState {
@@ -124,17 +78,4 @@ export function emptyBoard(): BoardState {
     slots: Array.from({ length: MAX_SLOTS }, () => null),
     done: Array.from({ length: MAX_SLOTS }, () => false),
   };
-}
-
-/**
- * Key identifying a symbol regardless of its label (for de-duping recents/favorites).
- * A pictogram recolored with a different skin or hair is a different symbol.
- */
-export function symbolKey(ref: SymbolRef): string {
-  let key = `${ref.kind}:${ref.id}`;
-  if (ref.kind === "arasaac") {
-    if (ref.skin) key += `:skin-${ref.skin}`;
-    if (ref.hair) key += `:hair-${ref.hair}`;
-  }
-  return key;
 }

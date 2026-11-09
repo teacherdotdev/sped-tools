@@ -1,5 +1,6 @@
-/* Look and feel shared by every app. Each app imports it in src/routes/layout.css,
-   right after `@import "tailwindcss";`. */
+/* Look and feel shared by every app. Each app's src/routes/layout.css starts with
+   `@import "@sped-tools/shared/theme.css";`, then adds its own styles. */
+@import "tailwindcss";
 
 /* Find the Tailwind classes used in the shared components, too. */
 @source ".";

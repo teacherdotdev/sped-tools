@@ -5,7 +5,7 @@ import {
   isHairColor,
   isSkinTone,
   pictogramLook,
-} from "#lib/arasaac/appearance.ts";
+} from "@sped-tools/shared/arasaac/appearance.ts";
 import { isCardColor } from "#lib/cardColors.ts";
 import {
   DEFAULT_SETTINGS,
@@ -18,11 +18,12 @@ import {
   type CardColor,
   type Settings,
   type SlotCount,
+  MAX_LABEL_LENGTH,
+  type SymbolLibrary,
   type SymbolRef,
 } from "#lib/types.ts";
 
 export const MAX_RECENTS = 24;
-export const MAX_LABEL_LENGTH = 40;
 export const MAX_HEADING_LENGTH = 16;
 
 // ---------------------------------------------------------------------------
@@ -196,7 +197,7 @@ export function cardColorFor(settings: Settings, index: number): CardColor {
   return settings.cardColors[settings.slotCount][index] ?? "white";
 }
 
-class AppState {
+class AppState implements SymbolLibrary {
   board = $state<BoardState>(load(STORAGE_KEYS.board, toBoard));
   settings = $state<Settings>(load(STORAGE_KEYS.settings, toSettings));
   recents = $state<SymbolRef[]>(
@@ -325,6 +326,10 @@ class AppState {
       this.favorites = this.favorites.filter((item) => !matches(item));
       this.#saveFavorites();
     }
+  }
+
+  forgetUpload(id: string): void {
+    this.forgetSymbol({ kind: "upload", id, label: "" });
   }
 
   // --- settings -------------------------------------------------------------

@@ -3,8 +3,8 @@
   import { app } from "#lib/state.svelte.ts";
   import { cardColorHex } from "#lib/cardColors.ts";
   import type { CardColor, SymbolRef } from "#lib/types.ts";
-  import Icon from "./Icon.svelte";
-  import SymbolImage from "./SymbolImage.svelte";
+  import Icon from "@sped-tools/shared/components/Icon.svelte";
+  import SymbolImage from "@sped-tools/shared/components/SymbolImage.svelte";
 
   let {
     index,

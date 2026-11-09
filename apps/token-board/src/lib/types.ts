@@ -50,7 +50,7 @@ export const MAX_RECENTS = 24;
 
 /**
  * Keys for small JSON state in localStorage. Each is `<app id>:<name>`, matching
- * `configureApp` in routes/+layout.ts, so a backup saves every one of them.
+ * `APP_CONFIG` in app.ts, so a backup saves every one of them.
  */
 export const STORAGE_KEYS = {
   board: "token-board:board",

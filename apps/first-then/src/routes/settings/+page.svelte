@@ -1,8 +1,8 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
-  import AppearancePicker from "#lib/arasaac/AppearancePicker.svelte";
-  import Attribution from "#lib/arasaac/Attribution.svelte";
-  import Icon from "#lib/components/Icon.svelte";
+  import AppearancePicker from "@sped-tools/shared/arasaac/AppearancePicker.svelte";
+  import Attribution from "@sped-tools/shared/arasaac/Attribution.svelte";
+  import Icon from "@sped-tools/shared/components/Icon.svelte";
   import { CARD_COLORS } from "#lib/cardColors.ts";
   import {
     app,
@@ -11,7 +11,7 @@
     MAX_HEADING_LENGTH,
   } from "#lib/state.svelte.ts";
   import { DEFAULT_SETTINGS, SLOT_COUNTS, type Language } from "#lib/types.ts";
-  import BackupPanel from "#lib/uploads/BackupPanel.svelte";
+  import BackupPanel from "@sped-tools/shared/uploads/BackupPanel.svelte";
 
   interface Choice {
     label: string;
