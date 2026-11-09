@@ -6,13 +6,13 @@
      already on the board, in recents or in favorites stay as they are. -->
 <script lang="ts">
   import { onDestroy } from "svelte";
-  import Icon from "#lib/components/Icon.svelte";
+  import Icon from "../components/Icon.svelte";
   import CameraCapture from "./CameraCapture.svelte";
   import {
     MAX_LABEL_LENGTH,
     type SymbolRef,
     type UploadRecord,
-  } from "#lib/types.ts";
+  } from "../types.ts";
   import {
     deleteUpload,
     listUploads,

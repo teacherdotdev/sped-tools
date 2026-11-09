@@ -6,7 +6,7 @@
 // parsing of our own. (createImageBitmap's `imageOrientation` option is not
 // reliable on iOS 15, so we don't use it.)
 
-import { MAX_LABEL_LENGTH } from "#lib/types.ts";
+import { MAX_LABEL_LENGTH } from "../types.ts";
 
 /** Error whose message is safe and friendly to show to the teacher. */
 export class ImageDecodeError extends Error {

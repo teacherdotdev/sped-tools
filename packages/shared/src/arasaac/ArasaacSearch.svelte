@@ -1,9 +1,9 @@
 <!-- Search box + results grid for ARASAAC pictograms; calls onselect with an 'arasaac' SymbolRef. -->
 <script lang="ts">
   import { untrack } from "svelte";
-  import type { Appearance, Language, SymbolRef } from "#lib/types.ts";
+  import type { Appearance, Language, SymbolRef } from "../types.ts";
   import AppearancePicker from "./AppearancePicker.svelte";
-  import SymbolImage from "#lib/components/SymbolImage.svelte";
+  import SymbolImage from "../components/SymbolImage.svelte";
   import {
     hairSwatch,
     needsRecolor,

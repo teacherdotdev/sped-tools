@@ -6,11 +6,11 @@
     whiteNeedsOutline,
   } from "#lib/boardColors.ts";
   import BoardColorPicker from "#lib/components/BoardColorPicker.svelte";
-  import BrandMenu from "#lib/components/BrandMenu.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import Modal from "#lib/components/Modal.svelte";
+  import BrandMenu from "@sped-tools/shared/components/BrandMenu.svelte";
+  import Icon from "@sped-tools/shared/components/Icon.svelte";
+  import Modal from "@sped-tools/shared/components/Modal.svelte";
   import Reinforcer from "#lib/components/Reinforcer.svelte";
-  import SymbolPicker from "#lib/components/SymbolPicker.svelte";
+  import SymbolPicker from "@sped-tools/shared/components/SymbolPicker.svelte";
   import Token from "#lib/components/Token.svelte";
   import { app } from "#lib/state.svelte.ts";
 

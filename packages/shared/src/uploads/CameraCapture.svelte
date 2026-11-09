@@ -4,7 +4,7 @@
      text in view reads the right way round. -->
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
-  import Icon from "#lib/components/Icon.svelte";
+  import Icon from "../components/Icon.svelte";
 
   let {
     oncapture,

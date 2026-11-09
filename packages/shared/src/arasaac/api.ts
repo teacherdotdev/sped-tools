@@ -20,7 +20,7 @@
 //   (500 px only, `Cache-Control: max-age=0` with an ETag). Static copies of those
 //   only appear after someone has asked the renderer for them, so we can't rely on
 //   them. Search results flag `skin`/`hair` when a pictogram has any to recolor.
-import type { Language } from "#lib/types.ts";
+import type { Language } from "../types.ts";
 import { hairSwatch, skinSwatch, type PictogramLook } from "./appearance.ts";
 
 export interface ArasaacResult {

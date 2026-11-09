@@ -39,6 +39,6 @@
     "#lib/*": "./src/lib/*"
   },
   "dependencies": {
-    "fflate": "^0.8.3"
+    "@sped-tools/shared": "workspace:*"
   }
 }

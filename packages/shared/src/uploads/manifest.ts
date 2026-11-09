@@ -1,27 +1,27 @@
 // Pure backup-file format logic: building and reading the backup .zip.
 // No IndexedDB, localStorage or DOM here, so it can be tested on its own.
-// Copied from first-then, with its own format name so the two apps' backups can't be
-// mixed up.
+// Each app has its own format name (`<id>-backup`, see `../app.ts`), so one app's
+// backup can't be restored into another.
 //
-// Backup .zip layout (format "token-board-backup", version 1):
+// Backup .zip layout (format "<id>-backup", version 1):
 //   manifest.json            BackupManifest (see below)
 //   images/<id>.<ext>        one file per uploaded photo (JPEG or PNG)
 //
-// `state` holds every `token-board:*` localStorage entry (one per STORAGE_KEYS name,
-// so a new key is backed up automatically). ARASAAC symbols are stored as ids only
+// `state` holds every `<id>:*` localStorage entry (one per name in the app's
+// `stateNames`, so a new entry is backed up automatically). ARASAAC symbols are stored as ids only
 // inside the board/recents/favorites JSON; they re-load from ARASAAC after a restore.
 import { unzipSync, zipSync, type Zippable } from "fflate";
-import { STORAGE_KEYS } from "#lib/types.ts";
+import { APP_NAMES, appId, appName, stateNames, storageKey } from "../app.ts";
 
-export const BACKUP_FORMAT = "token-board-backup";
-/** First / Then's backup format, recognised only to explain why it can't be restored. */
-const FIRST_THEN_FORMAT = "first-then-backup";
+/** This app's backup format name, e.g. `token-board-backup`. */
+export function backupFormat(): string {
+  return `${appId()}-backup`;
+}
 export const BACKUP_VERSION = 1;
 export const MANIFEST_NAME = "manifest.json";
 
-/** Short, stable names for the localStorage entries saved in a backup. */
-export type StateName = keyof typeof STORAGE_KEYS;
-export const STATE_NAMES = Object.keys(STORAGE_KEYS) as StateName[];
+/** Short, stable names for the localStorage entries saved in a backup, e.g. "board". */
+export type StateName = string;
 
 export interface BackupUploadEntry {
   id: string;
@@ -34,7 +34,7 @@ export interface BackupUploadEntry {
 }
 
 export interface BackupManifest {
-  format: typeof BACKUP_FORMAT;
+  format: string;
   version: number;
   /** ISO timestamp of when the backup was made. */
   exportedAt: string;
@@ -81,18 +81,16 @@ const SAFE_ID = /^[A-Za-z0-9_-]{1,200}$/;
 /** `images/<name>.<ext>`: one plain file name, no folders, dots only before the extension. */
 const SAFE_IMAGE_PATH = /^images\/[A-Za-z0-9_-]{1,100}\.(jpg|png|gif|webp)$/;
 
-const NOT_A_BACKUP =
-  "This file is not a Token Board backup. Choose a file named like token-board-backup-….zip.";
 
 export function extensionForType(type: string): string {
   return ALLOWED_TYPES[type] ?? "jpg";
 }
 
-/** `token-board-backup-YYYY-MM-DD.zip`, using the device's local date. */
+/** `<id>-backup-YYYY-MM-DD.zip`, using the device's local date. */
 export function backupFilename(date: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  return `token-board-backup-${day}.zip`;
+  return `${backupFormat()}-${day}.zip`;
 }
 
 /**
@@ -103,7 +101,7 @@ export function stateFromStorage(
   raw: Partial<Record<StateName, string | null>>,
 ): BackupManifest["state"] {
   const state: BackupManifest["state"] = {};
-  for (const name of STATE_NAMES) {
+  for (const name of stateNames()) {
     const value = raw[name];
     if (value == null) continue;
     try {
@@ -122,7 +120,7 @@ export interface WritableStorage {
 }
 
 /**
- * Replace every token-board entry in `storage` with the backup's state. Entries the
+ * Replace every one of the app's entries in `storage` with the backup's state. Entries the
  * backup doesn't have are removed, so nothing from the old board is left mixed in.
  * The board state module checks and repairs each entry when it next loads.
  */
@@ -130,8 +128,8 @@ export function writeStateToStorage(
   state: BackupManifest["state"],
   storage: WritableStorage,
 ): void {
-  for (const name of STATE_NAMES) {
-    const key = STORAGE_KEYS[name];
+  for (const name of stateNames()) {
+    const key = storageKey(name);
     if (name in state) storage.setItem(key, JSON.stringify(state[name]));
     else storage.removeItem(key);
   }
@@ -163,7 +161,7 @@ export function buildManifest(
     };
   });
   return {
-    format: BACKUP_FORMAT,
+    format: backupFormat(),
     version: BACKUP_VERSION,
     exportedAt: now.toISOString(),
     state,
@@ -197,13 +195,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** Validate an already-parsed manifest object. Throws BackupError. */
 export function parseManifest(json: unknown): BackupManifest {
-  if (isRecord(json) && json.format === FIRST_THEN_FORMAT) {
+  const otherApp = isRecord(json) ? appMadeBackup(json.format) : undefined;
+  if (otherApp && otherApp !== appId()) {
+    const other = APP_NAMES[otherApp];
     throw new BackupError(
-      "This is a First / Then backup, not a Token Board backup. Restore it in First / Then, or choose a file named like token-board-backup-….zip.",
+      `This is a ${other} backup, not a ${appName()} backup. Restore it in ${other}, or choose a file named like ${backupFormat()}-….zip.`,
     );
   }
-  if (!isRecord(json) || json.format !== BACKUP_FORMAT) {
-    throw new BackupError(NOT_A_BACKUP);
+  if (!isRecord(json) || json.format !== backupFormat()) {
+    throw new BackupError(
+      `This file is not a ${appName()} backup. Choose a file named like ${backupFormat()}-….zip.`,
+    );
   }
   if (typeof json.version === "number" && json.version > BACKUP_VERSION) {
     throw new BackupError(
@@ -218,7 +220,7 @@ export function parseManifest(json: unknown): BackupManifest {
 
   const state: BackupManifest["state"] = {};
   if (isRecord(json.state)) {
-    for (const name of STATE_NAMES) {
+    for (const name of stateNames()) {
       if (name in json.state && json.state[name] !== undefined) {
         state[name] = json.state[name];
       }
@@ -260,12 +262,19 @@ export function parseManifest(json: unknown): BackupManifest {
   }
 
   return {
-    format: BACKUP_FORMAT,
+    format: backupFormat(),
     version: json.version as number,
     exportedAt: typeof json.exportedAt === "string" ? json.exportedAt : "",
     state,
     uploads,
   };
+}
+
+/** Which app's backup format this is, if it's any app's. */
+function appMadeBackup(format: unknown): keyof typeof APP_NAMES | undefined {
+  return (Object.keys(APP_NAMES) as (keyof typeof APP_NAMES)[]).find(
+    (id) => format === `${id}-backup`,
+  );
 }
 
 function looksLikeZip(bytes: Uint8Array): boolean {
@@ -281,7 +290,7 @@ export function readBackupZip(
 ): ParsedBackup & { missing: number } {
   if (!looksLikeZip(bytes)) {
     throw new BackupError(
-      "This file is not a .zip backup. Choose the token-board-backup-….zip file you saved.",
+      `This file is not a .zip backup. Choose the ${backupFormat()}-….zip file you saved.`,
     );
   }
 
@@ -296,7 +305,7 @@ export function readBackupZip(
   }
   if (!manifestBytes) {
     throw new BackupError(
-      "This .zip is not a Token Board backup (manifest.json is missing).",
+      `This .zip is not a ${appName()} backup (manifest.json is missing).`,
     );
   }
 

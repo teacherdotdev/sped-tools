@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Attribution from "#lib/arasaac/Attribution.svelte";
-  import InfoPage from "#lib/components/InfoPage.svelte";
+  import Attribution from "@sped-tools/shared/arasaac/Attribution.svelte";
+  import InfoPage from "@sped-tools/shared/components/InfoPage.svelte";
 
   const card = "rounded-2xl bg-white p-5 shadow-sm";
   const link = "font-semibold text-accent-dark underline underline-offset-2";

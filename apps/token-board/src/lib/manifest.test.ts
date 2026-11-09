@@ -2,19 +2,24 @@ import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { createTokenBoard } from "#lib/state.svelte.ts";
 import { STORAGE_KEYS } from "#lib/types.ts";
+import { APP_CONFIG } from "#lib/app.ts";
+import { configureApp } from "@sped-tools/shared/app.ts";
 import {
   BackupError,
-  BACKUP_FORMAT,
   BACKUP_VERSION,
   backupFilename,
   buildBackupZip,
   MANIFEST_NAME,
   readBackupZip,
   stateFromStorage,
-  STATE_NAMES,
   writeStateToStorage,
   type BackupUpload,
-} from "./manifest.ts";
+} from "@sped-tools/shared/uploads/manifest.ts";
+
+// The shared backup code, as Token Board uses it.
+configureApp(APP_CONFIG);
+const BACKUP_FORMAT = "token-board-backup";
+const STATE_NAMES = APP_CONFIG.stateNames as (keyof typeof STORAGE_KEYS)[];
 
 const NOW = new Date(2026, 9, 28, 9, 30);
 

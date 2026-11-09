@@ -9,11 +9,12 @@
 // This is a cache, not data: it isn't backed up, and anything missing is made again.
 // Pictures are stored as ArrayBuffers because older iOS Safari versions had bugs
 // storing Blobs.
-import type { SymbolRef } from "#lib/types.ts";
+import { appId } from "../app.ts";
+import type { SymbolRef } from "../types.ts";
 import type { PictogramLook } from "./appearance.ts";
 import { recolorPictogram } from "./recolor.ts";
 
-const DB_NAME = "token-board-pictograms";
+const dbName = () => `${appId()}-pictograms`;
 const DB_VERSION = 1;
 const STORE = "recolored";
 /** Each entry is a ~40 KB PNG; generous so a long search never evicts what's shown. */
@@ -45,7 +46,7 @@ function openDb(): Promise<IDBDatabase> {
       reject(new Error("IndexedDB is unavailable."));
       return;
     }
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    const req = indexedDB.open(dbName(), DB_VERSION);
     req.onupgradeneeded = () => {
       if (!req.result.objectStoreNames.contains(STORE)) {
         req.result.createObjectStore(STORE, { keyPath: "key" });

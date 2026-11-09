@@ -6,11 +6,11 @@
 -->
 <script lang="ts">
   import { resolve } from "$app/paths";
-  import AppearancePicker from "#lib/arasaac/AppearancePicker.svelte";
-  import Attribution from "#lib/arasaac/Attribution.svelte";
+  import AppearancePicker from "@sped-tools/shared/arasaac/AppearancePicker.svelte";
+  import Attribution from "@sped-tools/shared/arasaac/Attribution.svelte";
   import BoardColorPicker from "#lib/components/BoardColorPicker.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import BackupPanel from "#lib/uploads/BackupPanel.svelte";
+  import Icon from "@sped-tools/shared/components/Icon.svelte";
+  import BackupPanel from "@sped-tools/shared/uploads/BackupPanel.svelte";
   import { app } from "#lib/state.svelte.ts";
   import { MAX_TOKENS, MIN_TOKENS, type Language } from "#lib/types.ts";
 

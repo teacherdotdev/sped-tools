@@ -6,16 +6,16 @@
   shown as the board will show it.
 -->
 <script lang="ts">
-  import ArasaacSearch from "#lib/arasaac/ArasaacSearch.svelte";
-  import Attribution from "#lib/arasaac/Attribution.svelte";
+  import ArasaacSearch from "../arasaac/ArasaacSearch.svelte";
+  import Attribution from "../arasaac/Attribution.svelte";
   import {
     symbolKey,
     type Appearance,
     type Language,
     type SymbolLibrary,
     type SymbolRef,
-  } from "#lib/types.ts";
-  import UploadPicker from "#lib/uploads/UploadPicker.svelte";
+  } from "../types.ts";
+  import UploadPicker from "../uploads/UploadPicker.svelte";
   import Icon, { type IconName } from "./Icon.svelte";
   import Modal from "./Modal.svelte";
   import SymbolImage from "./SymbolImage.svelte";

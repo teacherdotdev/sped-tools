@@ -9,12 +9,12 @@
 // in the browser instead (see `recolor.ts`). They continue ARASAAC's `dark` in even
 // steps of lightness, staying light enough that black outlines and faces still show.
 import {
-  DEFAULT_SETTINGS,
+  DEFAULT_APPEARANCE,
   type Appearance,
   type HairColor,
   type Language,
   type SkinTone,
-} from "#lib/types.ts";
+} from "../types.ts";
 
 export interface Swatch<Id extends string> {
   id: Id;
@@ -135,7 +135,7 @@ export const HAIR_SWATCHES: readonly Swatch<HairColor>[] = [
   },
 ];
 
-const DEFAULT = DEFAULT_SETTINGS.appearance;
+const DEFAULT = DEFAULT_APPEARANCE;
 
 export function skinSwatch(id: SkinTone): Swatch<SkinTone> {
   return SKIN_SWATCHES.find((s) => s.id === id) ?? SKIN_SWATCHES[0];

@@ -3,6 +3,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { resolve } from "$app/paths";
+  import { appName } from "../app.ts";
   import Icon from "./Icon.svelte";
 
   let {
@@ -13,7 +14,7 @@
 </script>
 
 <svelte:head>
-  <title>{title} · Token Board</title>
+  <title>{title} · {appName()}</title>
 </svelte:head>
 
 <div class="min-h-screen-safe bg-board-bg">

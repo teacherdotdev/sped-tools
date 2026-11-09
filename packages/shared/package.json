@@ -1,0 +1,22 @@
+{
+  "name": "@sped-tools/shared",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "fflate": "^0.8.3"
+  },
+  "devDependencies": {
+    "vitest": "^5.0.5"
+  },
+  "peerDependencies": {
+    "@sveltejs/kit": "^3.0.0",
+    "svelte": "^5.57.1"
+  }
+}

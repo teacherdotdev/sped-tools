@@ -1,11 +1,12 @@
 <!--
   The teacher.dev mark, tucked in the top-left corner of the board. It opens to the
   credit, the About and Privacy pages and the ARASAAC symbol credit, so the board
-  itself carries no footer to distract a student. Copied from first-then; the board
-  passes `buttonClass` so the mark sits on a quiet disc that reads on every board color.
+  itself carries no footer to distract a student. The app passes `buttonClass` to suit
+  its board, e.g. a quiet disc that reads on every board color.
 -->
 <script lang="ts">
   import { resolve } from "$app/paths";
+  import logo from "../assets/teacher-dev-logo.svg";
 
   let { buttonClass = "" }: { buttonClass?: string } = $props();
 
@@ -61,7 +62,7 @@
     aria-label="teacher.dev: about and privacy"
     onclick={() => (pinned = !pinned)}
   >
-    <img src="/teacher-dev-logo.svg" alt="" width="26" height="26" />
+    <img src={logo} alt="" width="26" height="26" />
   </button>
 
   <!-- Always in the page, so the links stay reachable by keyboard; only shown

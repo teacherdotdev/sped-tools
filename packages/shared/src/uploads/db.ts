@@ -3,13 +3,15 @@
 // Records are stored as { id, name, createdAt, type, data: ArrayBuffer } rather than
 // as Blobs: older iOS Safari versions had bugs storing Blobs in IndexedDB, while
 // ArrayBuffers have always worked. Callers still get `UploadRecord` with a Blob.
-import type { UploadRecord } from "#lib/types.ts";
+import { appId } from "../app.ts";
+import type { UploadRecord } from "../types.ts";
 import { notifyUploadsChanged } from "./changes.svelte.ts";
 import { resizeImage } from "./resize.ts";
 
 export { uploadsEvents, uploadsVersion } from "./changes.svelte.ts";
 
-const DB_NAME = "token-board-uploads";
+/** Named per app (`<id>-uploads`), so apps sharing a domain never mix photos. */
+const dbName = () => `${appId()}-uploads`;
 const DB_VERSION = 1;
 const STORE = "uploads";
 
@@ -34,7 +36,7 @@ function openDb(): Promise<IDBDatabase> {
       );
       return;
     }
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    const req = indexedDB.open(dbName(), DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(STORE)) {

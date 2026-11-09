@@ -2,11 +2,11 @@
 // small JSON state in localStorage (board, settings, recents, favorites).
 // All work happens in the browser; the .zip is only ever saved where the teacher chooses.
 // The file format itself lives in manifest.ts (pure, and tested there).
-import { STORAGE_KEYS, type UploadRecord } from "#lib/types.ts";
+import { stateNames, storageKey } from "../app.ts";
+import type { UploadRecord } from "../types.ts";
 import { listUploads, putUploads } from "./db.ts";
 import {
   BackupError,
-  STATE_NAMES,
   backupFilename,
   buildBackupZip,
   readBackupZip,
@@ -20,13 +20,13 @@ import {
 
 export { BackupError, backupFilename };
 
-const RESTORED_FLASH_KEY = "token-board:backup-restored";
+const restoredFlashKey = () => storageKey("backup-restored");
 
 function readStorage(): Partial<Record<StateName, string | null>> {
   const raw: Partial<Record<StateName, string | null>> = {};
-  for (const name of STATE_NAMES) {
+  for (const name of stateNames()) {
     try {
-      raw[name] = localStorage.getItem(STORAGE_KEYS[name]);
+      raw[name] = localStorage.getItem(storageKey(name));
     } catch {
       raw[name] = null;
     }
@@ -73,7 +73,7 @@ export async function readBackupFile(file: Blob): Promise<ReadBackupResult> {
 
 /** True if the backup has any board/settings/recents/favorites data to restore. */
 export function hasState(manifest: BackupManifest): boolean {
-  return STATE_NAMES.some((name) => name in manifest.state);
+  return stateNames().some((name) => name in manifest.state);
 }
 
 /**
@@ -118,7 +118,7 @@ export async function importBackup(
 /** Remember a success message across the `location.reload()` that follows a restore. */
 export function setRestoredFlash(message: string): void {
   try {
-    sessionStorage.setItem(RESTORED_FLASH_KEY, message);
+    sessionStorage.setItem(restoredFlashKey(), message);
   } catch {
     // Private mode etc.: the message just won't show after reload.
   }
@@ -126,8 +126,8 @@ export function setRestoredFlash(message: string): void {
 
 export function takeRestoredFlash(): string | null {
   try {
-    const message = sessionStorage.getItem(RESTORED_FLASH_KEY);
-    if (message) sessionStorage.removeItem(RESTORED_FLASH_KEY);
+    const message = sessionStorage.getItem(restoredFlashKey());
+    if (message) sessionStorage.removeItem(restoredFlashKey());
     return message;
   } catch {
     return null;

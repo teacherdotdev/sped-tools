@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import "./layout.css";
-  import { keepRecolored } from "#lib/arasaac/saved.ts";
+  import { keepRecolored } from "@sped-tools/shared/arasaac/saved.ts";
   import favicon from "#lib/assets/favicon.svg";
   import { app } from "#lib/state.svelte.ts";
   import { symbolKey } from "#lib/types.ts";

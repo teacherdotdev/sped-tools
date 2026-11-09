@@ -7,7 +7,7 @@
 // Everything it needs from the outside world is passed in (`TokenBoardDeps`), so tests
 // can run it in node with an in-memory storage stand-in and a sound recorder. The app
 // uses the single `app` instance at the bottom of this file.
-import { pictogramLook } from "#lib/arasaac/appearance.ts";
+import { pictogramLook } from "@sped-tools/shared/arasaac/appearance.ts";
 import { isBoardColor } from "#lib/boardColors.ts";
 import {
   createWebAudioPlayer,

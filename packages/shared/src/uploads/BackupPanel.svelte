@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import Icon from "#lib/components/Icon.svelte";
+  import Icon from "../components/Icon.svelte";
   import { uploadStats, uploadsVersion } from "./db.ts";
   import {
     BackupError,

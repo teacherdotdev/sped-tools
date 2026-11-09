@@ -1,18 +1,18 @@
 <!--
   Renders a SymbolRef's picture: an ARASAAC pictogram or a photo from this device.
   With `lineArt`, pictograms are drawn as bright lines for the high-contrast board.
-  Pictograms with a non-default skin or hair color come from `#lib/arasaac/saved`;
-  photos come from the uploads database (`#lib/uploads/db.ts`). A photo that isn't on
+  Pictograms with a non-default skin or hair color come from `../arasaac/saved.ts`;
+  photos come from the uploads database (`../uploads/db.ts`). A photo that isn't on
   this device (deleted, or a board restored without its photos) shows a gentle
   placeholder instead of a broken image. Photos are never line art: in high contrast
   they sit on a white mat, so dark lines on a transparent background still show on
   the black card.
 -->
 <script lang="ts">
-  import { lineArtUrl, pictogramUrl } from "#lib/arasaac/api.ts";
-  import { recoloredUrl } from "#lib/arasaac/saved.ts";
-  import { uploadObjectUrl, uploadsVersion } from "#lib/uploads/db.ts";
-  import type { SymbolRef } from "#lib/types.ts";
+  import { lineArtUrl, pictogramUrl } from "../arasaac/api.ts";
+  import { recoloredUrl } from "../arasaac/saved.ts";
+  import { uploadObjectUrl, uploadsVersion } from "../uploads/db.ts";
+  import type { SymbolRef } from "../types.ts";
   import Icon from "./Icon.svelte";
 
   let {

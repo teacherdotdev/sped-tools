@@ -12,8 +12,8 @@
 <script lang="ts">
   import { tick } from "svelte";
   import { MAX_LABEL_LENGTH, type SymbolRef } from "#lib/types.ts";
-  import Icon from "./Icon.svelte";
-  import SymbolImage from "./SymbolImage.svelte";
+  import Icon from "@sped-tools/shared/components/Icon.svelte";
+  import SymbolImage from "@sped-tools/shared/components/SymbolImage.svelte";
 
   let {
     reinforcer,

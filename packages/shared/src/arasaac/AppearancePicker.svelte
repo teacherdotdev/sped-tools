@@ -1,7 +1,7 @@
 <!-- Skin and hair color swatches for people in ARASAAC pictograms. -->
 <script lang="ts">
-  import Icon from "#lib/components/Icon.svelte";
-  import type { Appearance, Language } from "#lib/types.ts";
+  import Icon from "../components/Icon.svelte";
+  import type { Appearance, Language } from "../types.ts";
   import { HAIR_SWATCHES, SKIN_SWATCHES, type Swatch } from "./appearance.ts";
 
   let {
