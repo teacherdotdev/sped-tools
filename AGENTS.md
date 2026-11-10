@@ -19,7 +19,9 @@ A Bun workspace. Each app is its own SvelteKit site with its own Vercel project 
 - **Never rename an app's `id`.** It prefixes the browser storage that holds teachers' boards and photos; changing it would make that data disappear.
 - Run `bun install` once at the repo root. From the root: `bun run check`, `bun run lint`, `bun run test`, `bun run build` run in every app; `bun run dev:<app>` starts one app.
 
-### Default Web App Tech Stack
+## Default Web App Tech Stack
+
+When the human has not specified a choice and there is no particular benefit to one option over another, default to the following for the sake of cross-team consistency:
 
 - Runtime: Bun
 - Package manager: Bun
@@ -31,4 +33,3 @@ A Bun workspace. Each app is its own SvelteKit site with its own Vercel project 
 - UI Library: Svelte
 - UI / Styling: Tailwind CSS
 - UI Rendering Method: Prefer DOM elements over canvas when possible for the sake of accessibility, using canvas only when it is unreasonable not to
-- Data & Persistence: Follow this hierarchy — no data, then `localStorage`, then recommend Google Sheets syncing
