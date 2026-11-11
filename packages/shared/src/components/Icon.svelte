@@ -14,7 +14,11 @@
     | "trash"
     | "back"
     | "undo"
-    | "camera";
+    | "camera"
+    | "up"
+    | "down"
+    | "list"
+    | "copy";
 </script>
 
 <script lang="ts">
@@ -79,5 +83,17 @@
       d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.5-2.2h6.4L16.7 6h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"
     />
     <circle cx="12" cy="12.5" r="3.5" />
+  {:else if name === "up"}
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  {:else if name === "down"}
+    <path d="M12 5v14M6 13l6 6 6-6" />
+  {:else if name === "list"}
+    <path d="M9 6h11M9 12h11M9 18h11" />
+    <path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="3" />
+  {:else if name === "copy"}
+    <rect x="9" y="9" width="12" height="12" rx="2" />
+    <path
+      d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"
+    />
   {/if}
 </svg>
