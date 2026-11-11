@@ -163,27 +163,28 @@
           <span class="max-sm:sr-only">Clear checks</span>
         </button>
       {/if}
-      <button
-        type="button"
-        class="{control} w-11 justify-center"
-        class:hidden={highContrast}
-        aria-label="Background color: {color.name}"
-        title="Background color"
-        aria-haspopup="dialog"
-        aria-expanded={paletteOpen}
-        onclick={() => (paletteOpen = true)}
-      >
-        <span
-          class="flex size-6 items-center justify-center rounded-full"
-          style:background-image={paletteRing}
-          aria-hidden="true"
+      {#if !highContrast}
+        <button
+          type="button"
+          class="{control} w-11 justify-center"
+          aria-label="Background color: {color.name}"
+          title="Background color"
+          aria-haspopup="dialog"
+          aria-expanded={paletteOpen}
+          onclick={() => (paletteOpen = true)}
         >
           <span
-            class="size-4 rounded-full ring-1 ring-current/60"
-            style:background-color={color.hex}
-          ></span>
-        </span>
-      </button>
+            class="flex size-6 items-center justify-center rounded-full"
+            style:background-image={paletteRing}
+            aria-hidden="true"
+          >
+            <span
+              class="size-4 rounded-full ring-1 ring-current/60"
+              style:background-color={color.hex}
+            ></span>
+          </span>
+        </button>
+      {/if}
       <button
         type="button"
         class="{control} gap-1.5 px-3 sm:px-4 {editing
