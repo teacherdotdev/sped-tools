@@ -6,13 +6,13 @@ These apps began as prototypes during the 3-day "EdTech-a-thon" event, built by 
 
 A Bun workspace. Each app is its own SvelteKit site with its own Vercel project and domain:
 
-| Folder                | Package              | Site                     |
-| --------------------- | -------------------- | ------------------------ |
-| `apps/first-then`     | `first-then`         | First / Then             |
-| `apps/token-board`    | `token-board`        | Token Board              |
-| `apps/visual-planner` | `visual-planner`     | visualplanner.org        |
-| `apps/choice-board`   | `choice-board`       | choiceboard.org          |
-| `packages/shared`     | `@sped-tools/shared` | (code used by every app) |
+| Folder                  | Package              | Site                     |
+| ----------------------- | -------------------- | ------------------------ |
+| `apps/first-then`       | `first-then`         | First / Then             |
+| `apps/token-board`      | `token-board`        | Token Board              |
+| `apps/visual-timetable` | `visual-timetable`   | visualtimetable.org      |
+| `apps/choice-board`     | `choice-board`       | choiceboard.org          |
+| `packages/shared`       | `@sped-tools/shared` | (code used by every app) |
 
 - Code that more than one app needs lives in `packages/shared` (see its README). Import it as `@sped-tools/shared/<path>`, e.g. `@sped-tools/shared/components/Modal.svelte`.
 - Shared code never imports from an app. App-specific details (name, storage prefix) come from `configureApp()` in `@sped-tools/shared/app.ts`, which each app calls in `src/routes/+layout.ts`.

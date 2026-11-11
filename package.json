@@ -9,7 +9,7 @@
   "scripts": {
     "dev:first-then": "bun --filter first-then dev",
     "dev:token-board": "bun --filter token-board dev",
-    "dev:visual-planner": "bun --filter visual-planner dev",
+    "dev:visual-timetable": "bun --filter visual-timetable dev",
     "dev:choice-board": "bun --filter choice-board dev",
     "check": "bun --filter '*' check",
     "lint": "bun --filter '*' lint",

@@ -10,7 +10,7 @@
 export const APP_NAMES = {
   "first-then": "First / Then",
   "token-board": "Token Board",
-  "visual-planner": "Visual Planner",
+  "visual-timetable": "Visual Timetable",
   "choice-board": "Choice Board",
 } as const;
 
