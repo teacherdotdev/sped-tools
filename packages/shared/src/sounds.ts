@@ -1,0 +1,148 @@
+// Short chimes made in code with the Web Audio API: no audio files to load or license.
+//
+// Each app names its own sounds and their notes, and its state module decides *which*
+// sound to ask for (see `SoundPlayer`); this module only knows how to play them.
+// Browsers only let audio start from a user gesture, so the audio context is created
+// and resumed on the first tap anywhere on the page, and resumed again whenever the
+// browser has suspended it (e.g. after the iPad was locked). Nothing here may throw:
+// without Web Audio the app simply stays quiet.
+
+/** Plays one of an app's sounds on request. Tests pass a recorder instead. */
+export interface SoundPlayer<Sound extends string> {
+  play(sound: Sound): void;
+}
+
+/** One note of a chime. */
+export interface Note {
+  /** Pitch in hertz. */
+  frequency: number;
+  /** Seconds after the sound starts. */
+  start: number;
+  /** Seconds from the start of the note until it has faded out. */
+  length: number;
+}
+
+/** Loudest point of each note (full scale is 1): clearly audible but not startling. */
+const PEAK = 0.22;
+/** A quiet overtone an octave up makes a plain sine sound like a chime. */
+const OVERTONE = 0.12;
+/** Fade-in time; long enough to avoid a click, short enough to sound struck. */
+const ATTACK = 0.015;
+/** Gestures that browsers (including iOS Safari) accept as permission to play audio. */
+const GESTURES = ["pointerup", "touchend", "click", "keydown"] as const;
+
+type AudioContextClass = typeof AudioContext;
+
+/** `AudioContext`, or Safari's prefixed `webkitAudioContext`, if the browser has one. */
+function audioContextClass(): AudioContextClass | undefined {
+  if (typeof window === "undefined") return undefined;
+  const w = window as Window & {
+    AudioContext?: AudioContextClass;
+    webkitAudioContext?: AudioContextClass;
+  };
+  return w.AudioContext ?? w.webkitAudioContext;
+}
+
+function playNote(
+  context: AudioContext,
+  output: AudioNode,
+  at: number,
+  { frequency, start, length }: Note,
+): void {
+  const begin = at + start;
+  const end = begin + length;
+  const partials: [ratio: number, level: number, fade: number][] = [
+    [1, PEAK, end],
+    // The overtone fades sooner, so the note mellows as it rings.
+    [2, PEAK * OVERTONE, begin + length * 0.6],
+  ];
+  for (const [ratio, level, fadeEnd] of partials) {
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(frequency * ratio, begin);
+    gain.gain.setValueAtTime(0, begin);
+    gain.gain.linearRampToValueAtTime(level, begin + ATTACK);
+    // An exponential fade sounds natural; it can't reach 0, so finish near silence.
+    gain.gain.exponentialRampToValueAtTime(0.0001, fadeEnd);
+    gain.gain.setValueAtTime(0, fadeEnd);
+    oscillator.connect(gain);
+    gain.connect(output);
+    oscillator.onended = () => {
+      oscillator.disconnect();
+      gain.disconnect();
+    };
+    oscillator.start(begin);
+    oscillator.stop(fadeEnd + 0.02);
+  }
+}
+
+/**
+ * The real sound player for an app's sounds (`notes` gives each sound's notes). Call
+ * once: it listens for the first tap to start the audio context. Safe to call where
+ * there is no `window` (tests, build).
+ */
+export function createWebAudioPlayer<Sound extends string>(
+  notes: Record<Sound, readonly Note[]>,
+): SoundPlayer<Sound> {
+  let context: AudioContext | null = null;
+  let unavailable = false;
+
+  /** The running (or resuming) audio context, created on first use. */
+  function ready(): AudioContext | null {
+    if (unavailable) return null;
+    try {
+      if (!context) {
+        const Context = audioContextClass();
+        if (!Context) {
+          unavailable = true;
+          return null;
+        }
+        context = new Context();
+      }
+    } catch {
+      unavailable = true;
+      return null;
+    }
+    // "suspended" before the first gesture; "interrupted" on iOS after a call or lock.
+    if (context.state !== "running") {
+      try {
+        Promise.resolve(context.resume()).catch(() => {
+          // Not allowed yet: the next tap tries again.
+        });
+      } catch {
+        // As above.
+      }
+    }
+    return context;
+  }
+
+  if (typeof window !== "undefined") {
+    const unlock = () => {
+      if (ready()?.state === "running" || unavailable) {
+        for (const type of GESTURES) {
+          window.removeEventListener(type, unlock, true);
+        }
+      }
+    };
+    for (const type of GESTURES) {
+      window.addEventListener(type, unlock, { capture: true, passive: true });
+    }
+  }
+
+  return {
+    play(sound) {
+      const audio = ready();
+      if (!audio) return;
+      try {
+        // A hair in the future, so the first note's fade-in is never cut short.
+        const at = audio.currentTime + 0.01;
+        for (const note of notes[sound]) {
+          playNote(audio, audio.destination, at, note);
+        }
+      } catch {
+        // A browser quirk must never break the app.
+      }
+    },
+  };
+}

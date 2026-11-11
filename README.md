@@ -12,7 +12,7 @@ its own website; they share one codebase.
 
 `packages/shared` holds what the apps have in common: ARASAAC symbol search and
 recoloring, the teacher's photos, backup/restore, the symbol picker, the board color
-palette, the high contrast setting, the about/privacy page shell, the teacher.dev menu
+palette, the high contrast setting, chimes, the about/privacy page shell, the teacher.dev menu
 and the shared look (`theme.css`). See its [README](packages/shared/README.md).
 
 ## Development
