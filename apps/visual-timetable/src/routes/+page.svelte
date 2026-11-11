@@ -8,14 +8,19 @@
   import BrandMenu from "@sped-tools/shared/components/BrandMenu.svelte";
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import Modal from "@sped-tools/shared/components/Modal.svelte";
+  import NameSheet from "@sped-tools/shared/components/NameSheet.svelte";
   import SymbolPicker from "@sped-tools/shared/components/SymbolPicker.svelte";
-  import NameSheet from "#lib/components/NameSheet.svelte";
+  import UndoToast from "@sped-tools/shared/components/UndoToast.svelte";
   import PrintSheet from "#lib/components/PrintSheet.svelte";
   import StepRow from "#lib/components/StepRow.svelte";
   import StepSheet from "#lib/components/StepSheet.svelte";
   import TimetableList from "#lib/components/TimetableList.svelte";
   import { app } from "#lib/state.svelte.ts";
-  import type { SymbolRef, Timetable } from "#lib/types.ts";
+  import {
+    MAX_NAME_LENGTH,
+    type SymbolRef,
+    type Timetable,
+  } from "#lib/types.ts";
 
   const timetable = $derived(app.current);
   const highContrast = $derived(app.settings.highContrast);
@@ -40,21 +45,10 @@
 
   /** A short message with an Undo button, e.g. after deleting a timetable. */
   let toast = $state<{ message: string; undo: () => void } | null>(null);
-  let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
   function showToast(message: string, undo: () => void) {
     toast = { message, undo };
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (toast = null), 8000);
   }
-
-  function undoToast() {
-    toast?.undo();
-    toast = null;
-    clearTimeout(toastTimer);
-  }
-
-  $effect(() => () => clearTimeout(toastTimer));
 
   // Match the browser's toolbar (where it has one) to the timetable.
   $effect(() => {
@@ -261,24 +255,13 @@
 <PrintSheet {timetable} lineArt={highContrast} />
 
 {#if toast}
-  <div
-    class="fixed inset-x-0 bottom-4 z-[60] flex justify-center px-4 print:hidden"
-    role="status"
-  >
-    <div
-      class="flex items-center gap-3 rounded-full bg-slate-900 py-1.5 pr-1.5 pl-5 text-white shadow-xl"
-    >
-      <span class="font-semibold">{toast.message}</span>
-      <button
-        type="button"
-        class="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 font-semibold text-slate-900"
-        onclick={undoToast}
-      >
-        <Icon name="undo" class="size-5" />
-        Undo
-      </button>
-    </div>
-  </div>
+  {#key toast}
+    <UndoToast
+      message={toast.message}
+      onundo={toast.undo}
+      onclose={() => (toast = null)}
+    />
+  {/key}
 {/if}
 
 {#if pickerFor !== null}
@@ -367,6 +350,9 @@
       : sheet.mode === "copy"
         ? "Copy"
         : "Save"}
+    placeholder="e.g. Sam · Monday morning"
+    hint="Start with the student's name to keep their timetables together."
+    maxlength={MAX_NAME_LENGTH}
     onsave={saveName}
     onclose={() => {
       if (sheet.mode === "rename") listOpen = true;

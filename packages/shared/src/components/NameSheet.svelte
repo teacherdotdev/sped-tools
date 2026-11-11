@@ -1,18 +1,25 @@
-<!-- Small sheet asking for a timetable's name (new, copy or rename). -->
+<!-- Small sheet asking for a name, e.g. a new, copied or renamed timetable or board. -->
 <script lang="ts">
-  import Modal from "@sped-tools/shared/components/Modal.svelte";
-  import { MAX_NAME_LENGTH } from "#lib/types.ts";
+  import Modal from "./Modal.svelte";
 
   let {
     title,
     initial = "",
     submitLabel = "Save",
+    placeholder = "",
+    hint = "",
+    maxlength = 40,
     onsave,
     onclose,
   }: {
     title: string;
     initial?: string;
     submitLabel?: string;
+    /** Example name in the empty field, e.g. "e.g. Sam · Monday morning". */
+    placeholder?: string;
+    /** A line of help under the field. */
+    hint?: string;
+    maxlength?: number;
     onsave: (name: string) => void;
     onclose: () => void;
   } = $props();
@@ -40,15 +47,15 @@
         bind:this={input}
         bind:value
         type="text"
-        maxlength={MAX_NAME_LENGTH}
-        placeholder="e.g. Sam · Monday morning"
+        {maxlength}
+        {placeholder}
         autocomplete="off"
         enterkeyhint="done"
         class="min-h-12 rounded-xl border-2 border-slate-300 px-3 text-xl focus:border-accent focus:outline-none"
       />
-      <span class="text-sm text-slate-500">
-        Start with the student's name to keep their timetables together.
-      </span>
+      {#if hint}
+        <span class="text-sm text-slate-500">{hint}</span>
+      {/if}
     </label>
     <div class="flex justify-end gap-3">
       <button
