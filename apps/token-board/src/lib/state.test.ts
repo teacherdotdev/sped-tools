@@ -1137,6 +1137,20 @@ describe("recents", () => {
 });
 
 describe("favorites", () => {
+  it("can come in from another app's favorites file, after the teacher's own", () => {
+    const storage = memoryStorage();
+    const board = createTokenBoard({ storage });
+    board.toggleFavorite(bubbles);
+
+    expect(board.addFavorites([ipad, bubbles])).toBe(1);
+
+    expect(board.favorites).toEqual([bubbles, ipad]);
+    expect(JSON.parse(storage.getItem("token-board:favorites")!)).toEqual([
+      bubbles,
+      ipad,
+    ]);
+  });
+
   it("can be starred, newest first", () => {
     const board = createTokenBoard({ storage: memoryStorage() });
 

@@ -73,7 +73,7 @@ const ALLOWED_TYPES: Record<string, string> = {
 };
 
 /** Largest single file we are willing to unpack from a backup (guards against bad zips). */
-const MAX_ENTRY_BYTES = 25 * 1024 * 1024;
+export const MAX_ENTRY_BYTES = 25 * 1024 * 1024;
 const MAX_UPLOADS = 5000;
 
 /** Upload ids are UUIDs; anything else that could act as a path is refused. */
@@ -139,13 +139,15 @@ function safeIdForPath(id: string): string {
   return cleaned || "photo";
 }
 
-export function buildManifest(
-  state: BackupManifest["state"],
+/**
+ * Where each photo goes inside a .zip (`images/<id>.<ext>`, never two the same).
+ * Shared with the favorites file (`favoritesFile.ts`).
+ */
+export function uploadEntries(
   uploads: Omit<BackupUpload, "data">[],
-  now: Date = new Date(),
-): BackupManifest {
+): BackupUploadEntry[] {
   const used = new Set<string>();
-  const entries = uploads.map((u) => {
+  return uploads.map((u) => {
     const base = `images/${safeIdForPath(u.id)}`;
     const ext = extensionForType(u.type);
     let filename = `${base}.${ext}`;
@@ -159,6 +161,14 @@ export function buildManifest(
       type: u.type,
     };
   });
+}
+
+export function buildManifest(
+  state: BackupManifest["state"],
+  uploads: Omit<BackupUpload, "data">[],
+  now: Date = new Date(),
+): BackupManifest {
+  const entries = uploadEntries(uploads);
   return {
     format: backupFormat(),
     version: BACKUP_VERSION,
@@ -174,7 +184,18 @@ export function buildBackupZip(
   uploads: BackupUpload[],
   now: Date = new Date(),
 ): Uint8Array {
-  const manifest = buildManifest(state, uploads, now);
+  return zipWithPhotos(buildManifest(state, uploads, now), uploads, now);
+}
+
+/**
+ * A .zip of `manifest` (as manifest.json) and, in the order of `manifest.uploads`,
+ * each photo's bytes.
+ */
+export function zipWithPhotos(
+  manifest: { uploads: BackupUploadEntry[] },
+  uploads: BackupUpload[],
+  now: Date = new Date(),
+): Uint8Array {
   const files: Zippable = {
     [MANIFEST_NAME]: [
       new TextEncoder().encode(JSON.stringify(manifest, null, 2)),
@@ -199,6 +220,11 @@ export function parseManifest(json: unknown): BackupManifest {
     const other = APP_NAMES[otherApp];
     throw new BackupError(
       `This is a ${other} backup, not a ${appName()} backup. Restore it in ${other}, or choose a file named like ${backupFormat()}-….zip.`,
+    );
+  }
+  if (isRecord(json) && json.format === "sped-tools-favorites") {
+    throw new BackupError(
+      "This is a favorites file, not a backup. Add it with Add favorites file instead.",
     );
   }
   if (!isRecord(json) || json.format !== backupFormat()) {
@@ -226,10 +252,26 @@ export function parseManifest(json: unknown): BackupManifest {
     }
   }
 
-  // A backup with no photo list just has no photos.
-  const rawUploads = Array.isArray(json.uploads) ? json.uploads : [];
+  const uploads = parseUploadEntries(json.uploads);
+
+  return {
+    format: backupFormat(),
+    version: json.version as number,
+    exportedAt: typeof json.exportedAt === "string" ? json.exportedAt : "",
+    state,
+    uploads,
+  };
+}
+
+/**
+ * The photo list of a manifest from an untrusted file: only safe ids and paths inside
+ * `images/`, and allowed image types. Throws BackupError when there are far too many.
+ */
+export function parseUploadEntries(value: unknown): BackupUploadEntry[] {
+  // A file with no photo list just has no photos.
+  const rawUploads = Array.isArray(value) ? value : [];
   if (rawUploads.length > MAX_UPLOADS) {
-    throw new BackupError("This backup file has too many photos to restore.");
+    throw new BackupError("This file has too many photos to add.");
   }
 
   const uploads: BackupUploadEntry[] = [];
@@ -259,14 +301,7 @@ export function parseManifest(json: unknown): BackupManifest {
       type,
     });
   }
-
-  return {
-    format: backupFormat(),
-    version: json.version as number,
-    exportedAt: typeof json.exportedAt === "string" ? json.exportedAt : "",
-    state,
-    uploads,
-  };
+  return uploads;
 }
 
 /** Which app's backup format this is, if it's any app's. */
@@ -276,7 +311,7 @@ function appMadeBackup(format: unknown): keyof typeof APP_NAMES | undefined {
   );
 }
 
-function looksLikeZip(bytes: Uint8Array): boolean {
+export function looksLikeZip(bytes: Uint8Array): boolean {
   return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b;
 }
 
@@ -318,7 +353,19 @@ export function readBackupZip(
   }
   const manifest = parseManifest(json);
 
-  const wanted = new Set(manifest.uploads.map((u) => u.filename));
+  const { uploads, missing } = readPhotos(bytes, manifest.uploads);
+  return { manifest, uploads, missing };
+}
+
+/**
+ * The photos `entries` lists, read from the .zip. Photos missing from it are skipped
+ * (counted in `missing`). Throws BackupError when the .zip is damaged.
+ */
+export function readPhotos(
+  bytes: Uint8Array,
+  entries: BackupUploadEntry[],
+): { uploads: BackupUpload[]; missing: number } {
+  const wanted = new Set(entries.map((u) => u.filename));
   let files: Record<string, Uint8Array>;
   try {
     files = unzipSync(bytes, {
@@ -326,13 +373,13 @@ export function readBackupZip(
     });
   } catch {
     throw new BackupError(
-      "Some photos in this backup file are damaged and can't be opened.",
+      "Some photos in this file are damaged and can't be opened.",
     );
   }
 
   const uploads: BackupUpload[] = [];
   let missing = 0;
-  for (const entry of manifest.uploads) {
+  for (const entry of entries) {
     const data = files[entry.filename];
     if (!data || data.length === 0) {
       missing++;
@@ -346,5 +393,5 @@ export function readBackupZip(
       data,
     });
   }
-  return { manifest, uploads, missing };
+  return { uploads, missing };
 }

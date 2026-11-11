@@ -13,6 +13,7 @@
   } from "#lib/state.svelte.ts";
   import { DEFAULT_SETTINGS, SLOT_COUNTS, type Language } from "#lib/types.ts";
   import BackupPanel from "@sped-tools/shared/uploads/BackupPanel.svelte";
+  import FavoritesFilePanel from "@sped-tools/shared/uploads/FavoritesFilePanel.svelte";
 
   interface Choice {
     label: string;
@@ -278,6 +279,10 @@
     <section aria-labelledby="backup-title">
       <h2 id="backup-title" class={sectionTitle}>Photos &amp; backup</h2>
       <div class={card}>
+        <FavoritesFilePanel
+          favorites={app.favorites}
+          onadd={(refs) => app.addFavorites(refs)}
+        />
         <BackupPanel />
       </div>
     </section>

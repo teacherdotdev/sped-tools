@@ -7,9 +7,13 @@
 import {
   isHairColor,
   isSkinTone,
-  pictogramLook,
 } from "@sped-tools/shared/arasaac/appearance.ts";
 import { isBoardColor } from "@sped-tools/shared/colors/boardColors.ts";
+import {
+  mergeFavorites,
+  toSymbolList,
+  toSymbolRef,
+} from "@sped-tools/shared/symbolRefs.ts";
 import {
   DEFAULT_APPEARANCE,
   LANGUAGES,
@@ -54,48 +58,6 @@ export const UNTITLED = "My timetable";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function toSymbolRef(value: unknown): SymbolRef | null {
-  if (!isRecord(value)) return null;
-  const label =
-    typeof value.label === "string"
-      ? value.label.slice(0, MAX_LABEL_LENGTH)
-      : "";
-  if (
-    value.kind === "arasaac" &&
-    typeof value.id === "number" &&
-    Number.isFinite(value.id)
-  ) {
-    return {
-      kind: "arasaac",
-      id: value.id,
-      label,
-      ...pictogramLook(value.skin, value.hair),
-    };
-  }
-  if (value.kind === "upload" && typeof value.id === "string" && value.id) {
-    return { kind: "upload", id: value.id, label };
-  }
-  return null;
-}
-
-function toSymbolList(value: unknown, max = Infinity): SymbolRef[] {
-  if (!Array.isArray(value)) return [];
-  // Plain local Set used only while parsing; it is never reactive state.
-  // eslint-disable-next-line svelte/prefer-svelte-reactivity
-  const seen = new Set<string>();
-  const list: SymbolRef[] = [];
-  for (const item of value) {
-    const ref = toSymbolRef(item);
-    if (!ref) continue;
-    const key = symbolKey(ref);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    list.push(ref);
-    if (list.length >= max) break;
-  }
-  return list;
 }
 
 function cleanName(value: unknown): string {
@@ -516,6 +478,16 @@ export class Timetables implements SymbolLibrary {
       ? this.favorites.filter((item) => symbolKey(item) !== key)
       : [{ ...ref }, ...this.favorites];
     this.#saveFavorites();
+  }
+
+  /** Add favorites from another app's file; returns how many were new. */
+  addFavorites(refs: readonly SymbolRef[]): number {
+    const merged = mergeFavorites(this.favorites, toSymbolList(refs));
+    if (merged.added > 0) {
+      this.favorites = merged.favorites;
+      this.#saveFavorites();
+    }
+    return merged.added;
   }
 
   /** A photo was deleted: take it off every timetable and out of recents/favorites. */

@@ -6,6 +6,7 @@
   import HighContrastSetting from "@sped-tools/shared/components/HighContrastSetting.svelte";
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import BackupPanel from "@sped-tools/shared/uploads/BackupPanel.svelte";
+  import FavoritesFilePanel from "@sped-tools/shared/uploads/FavoritesFilePanel.svelte";
   import { app } from "#lib/state.svelte.ts";
   import type { Language } from "#lib/types.ts";
 
@@ -137,6 +138,10 @@
     <section aria-labelledby="backup-title">
       <h2 id="backup-title" class={sectionTitle}>Photos &amp; backup</h2>
       <div class={card}>
+        <FavoritesFilePanel
+          favorites={app.favorites}
+          onadd={(refs) => app.addFavorites(refs)}
+        />
         <BackupPanel />
       </div>
     </section>

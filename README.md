@@ -11,7 +11,7 @@ its own website; they share one codebase.
 | Choice Board     | `apps/choice-board`     | [choiceboard.org](https://choiceboard.org) (placeholder) |
 
 `packages/shared` holds what the apps have in common: ARASAAC symbol search and
-recoloring, the teacher's photos, backup/restore, the symbol picker, the board color
+recoloring, the teacher's photos, backup/restore, the favorites file that carries favorites and photos from one app to another, the symbol picker, the board color
 palette, the high contrast setting, chimes, the about/privacy page shell, the teacher.dev menu
 and the shared look (`theme.css`). See its [README](packages/shared/README.md).
 

@@ -6,6 +6,7 @@ import {
   isSkinTone,
   pictogramLook,
 } from "@sped-tools/shared/arasaac/appearance.ts";
+import { mergeFavorites } from "@sped-tools/shared/symbolRefs.ts";
 import { isCardColor } from "#lib/cardColors.ts";
 import {
   DEFAULT_SETTINGS,
@@ -301,6 +302,16 @@ class AppState implements SymbolLibrary {
       this.favorites = [{ ...ref }, ...this.favorites];
     }
     this.#saveFavorites();
+  }
+
+  /** Add favorites from another app's file; returns how many were new. */
+  addFavorites(refs: readonly SymbolRef[]): number {
+    const merged = mergeFavorites(this.favorites, toSymbolList(refs));
+    if (merged.added > 0) {
+      this.favorites = merged.favorites;
+      this.#saveFavorites();
+    }
+    return merged.added;
   }
 
   /** Take a symbol off the board and out of recents and favorites (e.g. a deleted photo). */

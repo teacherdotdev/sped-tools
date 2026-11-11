@@ -357,6 +357,29 @@ describe("deleting a photo", () => {
   });
 });
 
+describe("adding a favorites file from another app", () => {
+  it("adds only new favorites, after the teacher's own, and saves them", () => {
+    const { app, storage } = setup();
+    app.toggleFavorite(MEETING);
+
+    const added = app.addFavorites([
+      { ...MEETING, label: "theirs" },
+      OT,
+      CALENDAR,
+    ]);
+
+    expect(added).toBe(2);
+    expect(app.favorites.map((f) => f.label)).toEqual([
+      "meeting",
+      "OT",
+      "calendar",
+    ]);
+    expect(JSON.parse(storage.getItem(STORAGE_KEYS.favorites)!)).toHaveLength(
+      3,
+    );
+  });
+});
+
 function memoryStorage(initial: Record<string, string> = {}) {
   const items = new Map(Object.entries(initial));
   return {

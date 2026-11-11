@@ -9,6 +9,7 @@
 // uses the single `app` instance at the bottom of this file.
 import { pictogramLook } from "@sped-tools/shared/arasaac/appearance.ts";
 import { isBoardColor } from "@sped-tools/shared/colors/boardColors.ts";
+import { mergeFavorites } from "@sped-tools/shared/symbolRefs.ts";
 import {
   createWebAudioPlayer,
   type Sound,
@@ -416,6 +417,13 @@ export class TokenBoard implements SymbolLibrary {
         ? this.favorites.filter((item) => symbolKey(item) !== key)
         : [clean, ...this.favorites],
     );
+  }
+
+  /** Add favorites from another app's file; returns how many were new. */
+  addFavorites(refs: readonly SymbolRef[]): number {
+    const merged = mergeFavorites(this.favorites, toSymbolList(refs));
+    if (merged.added > 0) this.#setFavorites(merged.favorites);
+    return merged.added;
   }
 
   /**
