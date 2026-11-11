@@ -1,7 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import adapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   // Teachers use older classroom tablets; keep the output runnable on iOS 15 Safari.
@@ -17,4 +17,9 @@ export default defineConfig({
       adapter: adapter(),
     }),
   ],
+  test: {
+    // Tests drive plain TypeScript modules; no browser or DOM is needed.
+    environment: "node",
+    include: ["src/**/*.test.ts"],
+  },
 });

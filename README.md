@@ -3,17 +3,18 @@
 Simple visual supports for teachers of students with high support needs. Each tool is
 its own website; they share one codebase.
 
-| App              | Folder                  | Site                                                     |
-| ---------------- | ----------------------- | -------------------------------------------------------- |
-| First / Then     | `apps/first-then`       | (existing domain)                                        |
-| Token Board      | `apps/token-board`      | (existing domain)                                        |
-| Visual Timetable | `apps/visual-timetable` | [visualtimetable.org](https://visualtimetable.org)       |
-| Choice Board     | `apps/choice-board`     | [choiceboard.org](https://choiceboard.org) (placeholder) |
+| App              | Folder                  | Site                                               |
+| ---------------- | ----------------------- | -------------------------------------------------- |
+| First / Then     | `apps/first-then`       | (existing domain)                                  |
+| Token Board      | `apps/token-board`      | (existing domain)                                  |
+| Visual Timetable | `apps/visual-timetable` | [visualtimetable.org](https://visualtimetable.org) |
+| Choice Board     | `apps/choice-board`     | [choiceboard.org](https://choiceboard.org)         |
 
 `packages/shared` holds what the apps have in common: ARASAAC symbol search and
-recoloring, the teacher's photos, backup/restore, the favorites file that carries favorites and photos from one app to another, the symbol picker, the board color
-palette, the high contrast setting, chimes, the about/privacy page shell, the teacher.dev menu
-and the shared look (`theme.css`). See its [README](packages/shared/README.md).
+recoloring, the teacher's photos, backup/restore, the favorites file that carries
+favorites and photos from one app to another, the symbol picker, the board color
+palette, the high contrast setting, chimes, the about/privacy page shell, the
+teacher.dev menu and the shared look (`theme.css`). See its [README](packages/shared/README.md).
 
 ## Development
 
