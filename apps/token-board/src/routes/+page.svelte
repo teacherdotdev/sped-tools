@@ -4,8 +4,8 @@
     BOARD_COLORS,
     boardColorSwatch,
     whiteNeedsOutline,
-  } from "#lib/boardColors.ts";
-  import BoardColorPicker from "#lib/components/BoardColorPicker.svelte";
+  } from "@sped-tools/shared/colors/boardColors.ts";
+  import BoardColorPicker from "@sped-tools/shared/components/BoardColorPicker.svelte";
   import BrandMenu from "@sped-tools/shared/components/BrandMenu.svelte";
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import Modal from "@sped-tools/shared/components/Modal.svelte";

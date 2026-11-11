@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrastRatio } from "#lib/contrast.ts";
+import { contrastRatio } from "./contrast.ts";
 
 describe("contrastRatio", () => {
   it("is 21 for black on white, either way round", () => {

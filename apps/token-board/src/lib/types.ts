@@ -1,6 +1,6 @@
 // Token Board's own contracts: the board and its settings. Change these only with
 // care: saved boards, settings and backup files all persist these shapes.
-import type { BoardColor } from "#lib/boardColors.ts";
+import type { BoardColor } from "@sped-tools/shared/colors/boardColors.ts";
 
 /** Board colors are listed (and their ids defined) in the palette, boardColors.ts. */
 export type { BoardColor };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOARD_COLORS } from "#lib/boardColors.ts";
+import { BOARD_COLORS } from "@sped-tools/shared/colors/boardColors.ts";
 import type { Sound } from "#lib/sounds.ts";
 import { createTokenBoard, type TokenBoard } from "#lib/state.svelte.ts";
 import type {

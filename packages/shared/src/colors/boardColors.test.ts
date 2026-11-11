@@ -5,9 +5,8 @@ import {
   boardColorSwatch,
   isBoardColor,
   whiteNeedsOutline,
-} from "#lib/boardColors.ts";
-import { contrastRatio } from "#lib/contrast.ts";
-import { DEFAULT_SETTINGS } from "#lib/types.ts";
+} from "./boardColors.ts";
+import { contrastRatio } from "./contrast.ts";
 
 describe("the board color palette", () => {
   it("has about 9 classroom colors and about 4 high-contrast colors", () => {
@@ -18,8 +17,7 @@ describe("the board color palette", () => {
     expect(highContrast.length).toBe(4);
   });
 
-  it("includes white, the default board color", () => {
-    expect(DEFAULT_SETTINGS.boardColor).toBe("white");
+  it("includes white, the usual default board color", () => {
     expect(isBoardColor("white")).toBe(true);
   });
 

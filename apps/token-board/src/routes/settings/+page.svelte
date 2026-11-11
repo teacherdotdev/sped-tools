@@ -8,7 +8,7 @@
   import { resolve } from "$app/paths";
   import AppearancePicker from "@sped-tools/shared/arasaac/AppearancePicker.svelte";
   import Attribution from "@sped-tools/shared/arasaac/Attribution.svelte";
-  import BoardColorPicker from "#lib/components/BoardColorPicker.svelte";
+  import BoardColorPicker from "@sped-tools/shared/components/BoardColorPicker.svelte";
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import BackupPanel from "@sped-tools/shared/uploads/BackupPanel.svelte";
   import { app } from "#lib/state.svelte.ts";

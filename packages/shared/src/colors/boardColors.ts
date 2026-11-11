@@ -5,7 +5,7 @@
 // Each color's text tone is checked in boardColors.test.ts: "I am working for" and the
 // controls on every board stay at least 4.5:1. The controls only darken (light text)
 // or lighten (dark text) the board behind their label, which can only raise that.
-import { contrastRatio } from "#lib/contrast.ts";
+import { contrastRatio } from "./contrast.ts";
 
 export type BoardColorGroup = "classroom" | "highContrast";
 

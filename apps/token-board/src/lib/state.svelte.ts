@@ -8,7 +8,7 @@
 // can run it in node with an in-memory storage stand-in and a sound recorder. The app
 // uses the single `app` instance at the bottom of this file.
 import { pictogramLook } from "@sped-tools/shared/arasaac/appearance.ts";
-import { isBoardColor } from "#lib/boardColors.ts";
+import { isBoardColor } from "@sped-tools/shared/colors/boardColors.ts";
 import {
   createWebAudioPlayer,
   type Sound,

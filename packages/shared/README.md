@@ -7,14 +7,15 @@ import SymbolPicker from "@sped-tools/shared/components/SymbolPicker.svelte";
 import { symbolKey, type SymbolRef } from "@sped-tools/shared/types.ts";
 ```
 
-| Path          | What it is                                                                 |
-| ------------- | -------------------------------------------------------------------------- |
-| `app.ts`      | `configureApp()`: which app is running (names storage, databases, backups) |
-| `types.ts`    | Symbols, photos, skin/hair appearance, language                            |
-| `theme.css`   | Tailwind, colors, fonts, the `hc:` high-contrast variant                   |
-| `arasaac/`    | ARASAAC search, recoloring, saved pictograms, attribution                  |
-| `uploads/`    | The teacher's photos (IndexedDB), camera, backup .zip and its settings UI  |
-| `components/` | Symbol picker, symbol image, modal, icon, about/privacy shell, brand menu  |
+| Path          | What it is                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| `app.ts`      | `configureApp()`: which app is running (names storage, databases, backups)                    |
+| `types.ts`    | Symbols, photos, skin/hair appearance, language                                               |
+| `theme.css`   | Tailwind, colors, fonts, the `hc:` high-contrast variant                                      |
+| `arasaac/`    | ARASAAC search, recoloring, saved pictograms, attribution                                     |
+| `colors/`     | Board background palette (checked for readable text) and WCAG contrast                        |
+| `uploads/`    | The teacher's photos (IndexedDB), camera, backup .zip and its settings UI                     |
+| `components/` | Symbol picker, symbol image, modal, icon, about/privacy shell, brand menu, board color picker |
 
 ## Using it in an app
 

@@ -9,8 +9,8 @@
     BOARD_COLOR_GROUPS,
     BOARD_COLORS,
     type BoardColor,
-  } from "#lib/boardColors.ts";
-  import Icon from "@sped-tools/shared/components/Icon.svelte";
+  } from "../colors/boardColors.ts";
+  import Icon from "./Icon.svelte";
 
   let {
     selected,
