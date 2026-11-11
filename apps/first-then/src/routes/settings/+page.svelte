@@ -2,6 +2,7 @@
   import { resolve } from "$app/paths";
   import AppearancePicker from "@sped-tools/shared/arasaac/AppearancePicker.svelte";
   import Attribution from "@sped-tools/shared/arasaac/Attribution.svelte";
+  import HighContrastSetting from "@sped-tools/shared/components/HighContrastSetting.svelte";
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import { CARD_COLORS } from "#lib/cardColors.ts";
   import {
@@ -39,14 +40,6 @@
       label: `${count} steps`,
       checked: app.settings.slotCount === count,
       select: () => app.updateSettings({ slotCount: count }),
-    })),
-  );
-
-  const colorChoices: Choice[] = $derived(
-    [false, true].map((high) => ({
-      label: high ? "High contrast" : "Standard",
-      checked: app.settings.highContrast === high,
-      select: () => app.updateSettings({ highContrast: high }),
     })),
   );
 
@@ -216,15 +209,11 @@
           {/each}
         </div>
 
-        <div class={row}>
-          <div>
-            <h3 id="colors-title" class="font-semibold">Colors</h3>
-            <p class="text-sm text-slate-600">
-              High contrast: yellow line drawings on black.
-            </p>
-          </div>
-          {@render segmented("contrast", "colors-title", colorChoices)}
-        </div>
+        <HighContrastSetting
+          on={app.settings.highContrast}
+          onchange={(on) => app.updateSettings({ highContrast: on })}
+          description="For students with low vision, such as with CVI: symbols are drawn as bright yellow lines on a black board."
+        />
 
         <div class={row}>
           <div>

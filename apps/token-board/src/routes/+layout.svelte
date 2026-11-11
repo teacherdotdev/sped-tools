@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { applyHighContrast } from "@sped-tools/shared/highContrast.ts";
   import { untrack } from "svelte";
   import "./layout.css";
   import { keepRecolored } from "@sped-tools/shared/arasaac/saved.ts";
@@ -32,13 +33,8 @@
     }
   }
 
-  // High contrast styles (`hc:` in layout.css) follow this attribute. It's on the
-  // document, not the board, so the symbol picker's sheet shows line art the same way.
-  $effect(() => {
-    const root = document.documentElement;
-    if (app.settings.highContrast) root.dataset.contrast = "high";
-    else delete root.dataset.contrast;
-  });
+  // High contrast covers the whole page, so the symbol picker shows line art too.
+  $effect(() => applyHighContrast(app.settings.highContrast));
 </script>
 
 <svelte:window onstorage={onStorage} />

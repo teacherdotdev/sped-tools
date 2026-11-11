@@ -8,6 +8,7 @@
   import { resolve } from "$app/paths";
   import AppearancePicker from "@sped-tools/shared/arasaac/AppearancePicker.svelte";
   import Attribution from "@sped-tools/shared/arasaac/Attribution.svelte";
+  import HighContrastSetting from "@sped-tools/shared/components/HighContrastSetting.svelte";
   import BoardColorPicker from "@sped-tools/shared/components/BoardColorPicker.svelte";
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import BackupPanel from "@sped-tools/shared/uploads/BackupPanel.svelte";
@@ -54,15 +55,6 @@
     on: boolean;
     set: (on: boolean) => void;
   }
-
-  const highContrastToggle: Toggle = $derived({
-    id: "high-contrast",
-    title: "High contrast",
-    description:
-      "For students with low vision: symbols are drawn as bright yellow lines on a black card.",
-    on: app.settings.highContrast,
-    set: (on) => app.setHighContrast(on),
-  });
 
   const soundToggles: Toggle[] = $derived([
     {
@@ -228,7 +220,11 @@
           />
         </div>
 
-        {@render toggleRow(highContrastToggle)}
+        <HighContrastSetting
+          on={app.settings.highContrast}
+          onchange={(on) => app.setHighContrast(on)}
+          description="For students with low vision, such as with CVI: symbols are drawn as bright yellow lines on a black card."
+        />
       </div>
     </section>
 
