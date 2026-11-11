@@ -18,7 +18,8 @@
     | "up"
     | "down"
     | "list"
-    | "copy";
+    | "copy"
+    | "print";
 </script>
 
 <script lang="ts">
@@ -95,5 +96,9 @@
     <path
       d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"
     />
+  {:else if name === "print"}
+    <path d="M6 9V3h12v6" />
+    <rect x="3" y="9" width="18" height="8" rx="2" />
+    <path d="M7 14h10v7H7z" />
   {/if}
 </svg>

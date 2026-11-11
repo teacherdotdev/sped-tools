@@ -15,7 +15,12 @@ folds over half of it, like the paper checkmark flap on a printed schedule.
   `localStorage`; photos live in IndexedDB. Settings → _Download backup (.zip)_
   moves them to another device.
 - **High contrast** (Settings): yellow line-art symbols on black on every timetable,
-  for students with low vision.
+  for students with low vision. The paper copy follows it too.
+- **Printing** (Edit → Print, or Ctrl+P / ⌘P): one two-sided sheet like a paper
+  schedule with fold-over checks. The front has each step on the left half and a flap
+  on the right; the back has a green check behind each flap. Printed flipping on the
+  long edge, folding a flap over its step puts the check right over the picture.
+  See `src/lib/components/PrintSheet.svelte`.
 
 ## Development
 

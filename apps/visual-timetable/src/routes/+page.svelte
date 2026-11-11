@@ -10,6 +10,7 @@
   import Modal from "@sped-tools/shared/components/Modal.svelte";
   import SymbolPicker from "@sped-tools/shared/components/SymbolPicker.svelte";
   import NameSheet from "#lib/components/NameSheet.svelte";
+  import PrintSheet from "#lib/components/PrintSheet.svelte";
   import StepRow from "#lib/components/StepRow.svelte";
   import StepSheet from "#lib/components/StepSheet.svelte";
   import TimetableList from "#lib/components/TimetableList.svelte";
@@ -32,6 +33,7 @@
   let sheetFor = $state<number | null>(null);
   let listOpen = $state(false);
   let paletteOpen = $state(false);
+  let printOpen = $state(false);
   let nameSheet = $state<
     { mode: "new" } | { mode: "copy" | "rename"; timetable: Timetable } | null
   >(null);
@@ -128,7 +130,7 @@
 </svelte:head>
 
 <main
-  class="flex h-screen-safe flex-col gap-[clamp(0.5rem,2vmin,1rem)] overflow-hidden px-[max(clamp(0.5rem,2.5vmin,1.5rem),env(safe-area-inset-left))] pt-[max(clamp(0.25rem,1vmin,0.75rem),env(safe-area-inset-top))] pb-[max(clamp(0.5rem,2vmin,1.25rem),env(safe-area-inset-bottom))] {light
+  class="flex h-screen-safe flex-col gap-[clamp(0.5rem,2vmin,1rem)] overflow-hidden px-[max(clamp(0.5rem,2.5vmin,1.5rem),env(safe-area-inset-left))] pt-[max(clamp(0.25rem,1vmin,0.75rem),env(safe-area-inset-top))] pb-[max(clamp(0.5rem,2vmin,1.25rem),env(safe-area-inset-bottom))] print:hidden {light
     ? 'text-white **:focus-visible:outline-white'
     : 'text-slate-900 **:focus-visible:outline-slate-900'}"
   style:background-color={color.hex}
@@ -242,9 +244,20 @@
         <Icon name="plus" class="size-5" />
         {app.canAddStep ? "Add a step" : "10 steps is the most"}
       </button>
+      <button
+        type="button"
+        class="{control} gap-2 px-5"
+        aria-haspopup="dialog"
+        onclick={() => (printOpen = true)}
+      >
+        <Icon name="print" class="size-5" />
+        Print
+      </button>
     </div>
   {/if}
 </main>
+
+<PrintSheet {timetable} lineArt={highContrast} />
 
 {#if toast}
   <div
@@ -359,6 +372,59 @@
       nameSheet = null;
     }}
   />
+{/if}
+
+{#if printOpen}
+  <Modal
+    title="Print a paper copy"
+    size="small"
+    onclose={() => (printOpen = false)}
+  >
+    <div class="flex flex-col gap-4 overflow-y-auto p-5">
+      <p class="leading-relaxed text-slate-700">
+        One sheet, like a paper schedule with fold-over checks: the steps on the
+        front, a green check on the back of each step's flap.
+      </p>
+      <ol class="grid list-decimal gap-2 pl-5 leading-relaxed text-slate-700">
+        <li>
+          Print on <strong>both sides</strong>, flipping on the
+          <strong>long edge</strong>, at <strong>actual size</strong> (100%). No two-sided
+          printer? Print page 1, then put the sheet back in and print page 2 on its
+          back.
+        </li>
+        <li>
+          Cut along the dashed lines on the right half, from the edge of the
+          paper to the fold line.
+        </li>
+        <li>
+          When a step is done, fold its flap over it: the green check covers the
+          picture.
+        </li>
+      </ol>
+      <div class="flex justify-end gap-3">
+        <button
+          type="button"
+          class="min-h-12 rounded-full px-5 font-semibold text-slate-700 hover:bg-slate-100"
+          onclick={() => (printOpen = false)}
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="inline-flex min-h-12 items-center gap-2 rounded-full bg-accent px-6 font-semibold text-white active:bg-accent-dark"
+          data-autofocus
+          onclick={() => {
+            printOpen = false;
+            // Let the sheet close before the print dialog takes over the page.
+            setTimeout(() => window.print(), 50);
+          }}
+        >
+          <Icon name="print" class="size-5" />
+          Print
+        </button>
+      </div>
+    </div>
+  </Modal>
 {/if}
 
 {#if paletteOpen}

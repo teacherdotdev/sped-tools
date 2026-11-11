@@ -120,6 +120,17 @@
             Clear recents
           </button>
         </div>
+
+        <div class={row}>
+          <div>
+            <h3 class="font-semibold">Printing</h3>
+            <p class="text-sm text-slate-600">
+              Prints one two-sided sheet with fold-over checks. On the
+              timetable, tap <strong>Edit</strong>, then <strong>Print</strong> for
+              the steps.
+            </p>
+          </div>
+        </div>
       </div>
     </section>
 

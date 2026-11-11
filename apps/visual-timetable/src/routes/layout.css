@@ -1,1 +1,8 @@
 @import "@sped-tools/shared/theme.css";
+
+/* Printing gives the two-sided fold-over sheet (PrintSheet.svelte). Equal margins all
+   round keep the front and back lined up when the page is flipped. */
+@page {
+  size: portrait;
+  margin: 0.5in;
+}
