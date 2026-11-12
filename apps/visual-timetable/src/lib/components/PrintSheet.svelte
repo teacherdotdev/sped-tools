@@ -2,7 +2,7 @@
   The paper timetable, shown only when printing: one two-sided sheet with fold-over
   checks, like the paper schedules teachers make.
 
-  Front: each step's picture and word on the left half; the right half of each row is
+  Front: each step's picture, with its word small underneath, on the left half; the right half of each row is
   a flap, with dashed lines to cut between flaps and a dashed fold line down the middle.
   Back: a green check on the left half of each row. Printed on both sides flipping on
   the long edge, the back's left half sits behind the front's right half, so when a
@@ -154,8 +154,9 @@
       position: absolute;
       inset: 0.08in;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 0.12in;
+      gap: 0.03in;
       padding: 0.06in;
       border: 4px solid;
       border-radius: 0.15in;
@@ -168,18 +169,28 @@
       color: #fff;
     }
 
+    /* The picture takes whatever height the word leaves. */
     .picture {
-      flex: none;
-      height: 100%;
-      aspect-ratio: 1;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
     }
 
+    /* The word: one small line under the picture. */
     .word {
-      min-width: 0;
-      font-size: min(26pt, calc(3.2in / var(--rows)));
+      flex: none;
+      max-width: 100%;
+      overflow: hidden;
+      font-size: min(12pt, calc(1.1in / var(--rows)));
       font-weight: 700;
-      line-height: 1.1;
-      overflow-wrap: break-word;
+      line-height: 1.15;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .word:empty {
+      display: none;
     }
 
     /* Front: the flap, cut free along the dashed lines, folded along the middle. */
