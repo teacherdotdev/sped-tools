@@ -29,8 +29,8 @@
       Your timetables, favorites, recent symbols and settings are kept in this
       browser's local storage, and photos you add are stored in the browser's
       own database on this device. None of it is uploaded: Visual Timetable has
-      no server to send it to. A backup .zip is made on the device and goes only
-      where you save or share it.
+      no server to send it to. A backup .zip (your timetables, favorites and
+      photos) is made on the device and goes only where you save or share it.
     </p>
     <p>
       When you search for a symbol, the words you type are sent to

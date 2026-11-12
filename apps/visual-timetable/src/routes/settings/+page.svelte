@@ -5,7 +5,6 @@
   import logo from "@sped-tools/shared/assets/teacher-dev-logo.svg";
   import HighContrastSetting from "@sped-tools/shared/components/HighContrastSetting.svelte";
   import Icon from "@sped-tools/shared/components/Icon.svelte";
-  import BackupPanel from "@sped-tools/shared/uploads/BackupPanel.svelte";
   import FavoritesFilePanel from "@sped-tools/shared/uploads/FavoritesFilePanel.svelte";
   import PrintInstructions from "#lib/components/PrintInstructions.svelte";
   import PrintSheet from "#lib/components/PrintSheet.svelte";
@@ -175,8 +174,11 @@
         <FavoritesFilePanel
           favorites={app.favorites}
           onadd={(refs) => app.addFavorites(refs)}
+          saved={{
+            items: app.timetables,
+            onadd: (items) => app.addTimetables(items),
+          }}
         />
-        <BackupPanel />
       </div>
     </section>
 

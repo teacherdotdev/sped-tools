@@ -419,6 +419,62 @@ describe("adding a favorites file from another app", () => {
   });
 });
 
+describe("timetables from a backup file", () => {
+  it("replaces one with the same name and adds the rest", () => {
+    const { app } = setup();
+    app.rename(app.current.id, "Sam · Monday");
+    fill(app, [MEETING]);
+    const samId = app.current.id;
+    app.create("Lucas");
+
+    const result = app.addTimetables([
+      {
+        id: "other-1",
+        name: "sam · monday",
+        boardColor: "blue",
+        steps: [{ id: "s", symbol: READING, done: false }],
+      },
+      {
+        id: samId,
+        name: "Ana",
+        boardColor: "white",
+        steps: [{ id: "s", symbol: CALENDAR, done: false }],
+      },
+    ]);
+
+    expect(result).toEqual({ added: 1, replaced: 1, skipped: 0 });
+    expect(app.timetables.map((t) => t.name)).toEqual([
+      "sam · monday",
+      "Lucas",
+      "Ana",
+    ]);
+    expect(app.timetables[0].id).toBe(samId);
+    expect(labels(app.timetables[0])).toEqual(["reading"]);
+    expect(new Set(app.timetables.map((t) => t.id)).size).toBe(3);
+    const stepIds = app.timetables.flatMap((t) => t.steps.map((s) => s.id));
+    expect(new Set(stepIds).size).toBe(stepIds.length);
+  });
+
+  it("drops the blank first timetable when adding to a fresh app", () => {
+    const { app } = setup();
+    app.addTimetables([
+      { id: "t", name: "Sam", boardColor: "white", steps: [] },
+    ]);
+    expect(app.timetables.map((t) => t.name)).toEqual(["Sam"]);
+    expect(app.current.name).toBe("Sam");
+  });
+
+  it("ignores what isn't a list of timetables", () => {
+    const { app } = setup();
+    expect(app.addTimetables("nope")).toEqual({
+      added: 0,
+      replaced: 0,
+      skipped: 0,
+    });
+    expect(app.timetables).toHaveLength(1);
+  });
+});
+
 function memoryStorage(initial: Record<string, string> = {}) {
   const items = new Map(Object.entries(initial));
   return {

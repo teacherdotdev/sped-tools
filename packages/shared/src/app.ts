@@ -16,6 +16,19 @@ export const APP_NAMES = {
 
 export type AppId = keyof typeof APP_NAMES;
 
+export function isAppId(value: unknown): value is AppId {
+  return typeof value === "string" && Object.hasOwn(APP_NAMES, value);
+}
+
+/** An app's saved boards (e.g. its timetables), for its backup file. */
+export interface SavedConfig {
+  /** The localStorage entry (one of `stateNames`) holding them, e.g. "timetables". */
+  name: string;
+  /** What teachers call one, and several, e.g. "timetable", "timetables". */
+  one: string;
+  many: string;
+}
+
 export interface AppConfig {
   id: AppId;
   /**
@@ -23,6 +36,11 @@ export interface AppConfig {
    * `<id>:<name>`. A backup saves and restores exactly these.
    */
   stateNames: readonly string[];
+  /**
+   * Set when the app keeps several saved boards. Its favorites file then carries them
+   * and is the app's one backup file (`FavoritesFilePanel` with `saved`).
+   */
+  saved?: SavedConfig;
 }
 
 let current: AppConfig | null = null;
@@ -47,6 +65,10 @@ export function appId(): AppId {
 /** The app's name as teachers see it, e.g. "Token Board". */
 export function appName(): string {
   return APP_NAMES[config().id];
+}
+
+export function savedConfig(): SavedConfig | undefined {
+  return config().saved;
 }
 
 export function stateNames(): readonly string[] {

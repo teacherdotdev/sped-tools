@@ -12,8 +12,12 @@ appears in its middle.
 - **Edit mode** adds, removes and reorders steps (1 to 10; new timetables start
   with 4). Outside edit mode a tap only checks a step off, so students can use it.
 - **Everything stays on the device.** Timetables, favorites and settings live in
-  `localStorage`; photos live in IndexedDB. Settings → _Download backup (.zip)_
-  moves them to another device.
+  `localStorage`; photos live in IndexedDB.
+- **One backup file** (Settings → _Download backup_): the favorites file with the
+  saved timetables in it. _Add backup_ here brings the timetables back (one with the
+  same name is replaced, the rest are added) along with favorites and photos; added
+  in another SpEd Tools app it brings only the favorites and photos. Favorites files
+  from the other apps, and old Visual Timetable backups, can be added too.
 - **High contrast** (Settings): yellow line-art symbols on black on every timetable,
   for students with low vision. The paper copy follows it too.
 - **Printing** (Edit → Print, or Ctrl+P / ⌘P): one two-sided sheet like a paper

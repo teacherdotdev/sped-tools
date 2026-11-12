@@ -18,12 +18,13 @@ were understood.
   use it. A board with no pictures yet shows "Tap to choose" everywhere.
 - **Chime** (Settings): made in code with Web Audio (`src/lib/chime.ts`); it can be
   turned off. There is deliberately no text-to-speech.
-- **Favorites file** (Settings): favorites and photos can be downloaded from any of
-  the four SpEd Tools apps and added to any other, e.g. reinforcer photos taken in
-  Token Board.
 - **Everything stays on the device.** Boards, favorites and settings live in
-  `localStorage`; photos live in IndexedDB. Settings → _Download backup (.zip)_
-  moves them to another device.
+  `localStorage`; photos live in IndexedDB.
+- **One backup file** (Settings → _Download backup_): the favorites file with the
+  saved boards in it. _Add backup_ here brings the boards back (one with the same
+  name is replaced, the rest are added) along with favorites and photos; added in
+  another SpEd Tools app it brings only the favorites and photos. Favorites files
+  from the other apps, and old Choice Board backups, can be added too.
 - **High contrast** (Settings): yellow line-art symbols on black on every board, for
   students with low vision.
 

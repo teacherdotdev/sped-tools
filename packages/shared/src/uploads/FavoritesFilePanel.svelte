@@ -3,10 +3,17 @@
   favorites" saves a file of this app's favorite symbols and every photo on the device;
   "Add favorites file" adds one, made in any of the apps, here. The app's favorites
   come in as props, so this never touches the app's state itself.
+
+  An app that keeps saved boards (`savedConfig()`, e.g. Visual Timetable's timetables)
+  passes `saved`: then the file also holds them and is the app's one backup file, so
+  this row replaces `BackupPanel`. Adding a file made by this app brings its boards
+  back (a board with the same name is replaced, the rest are added); a file from
+  another app brings only its favorites and photos.
 -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { APP_NAMES, appName } from "../app.ts";
+  import Icon from "../components/Icon.svelte";
+  import { APP_NAMES, appId, appName, savedConfig } from "../app.ts";
   import type { SymbolRef } from "../types.ts";
   import { downloadBlob, formatBytes, shareableFile } from "./backup.ts";
   import {
@@ -15,21 +22,56 @@
     favoritesFilename,
     readFavoritesFile,
   } from "./favorites.ts";
+  import { uploadStats, uploadsVersion } from "./db.ts";
   import { BackupError } from "./manifest.ts";
 
   let {
     favorites,
     onadd,
+    saved,
   }: {
     /** This app's favorites, newest first. */
     favorites: readonly SymbolRef[];
     /** Add favorites from a file to the app's (skipping ones it has); returns how many were new. */
     onadd: (refs: SymbolRef[]) => number;
+    /** The app's saved boards, when it keeps them (see `savedConfig()`). */
+    saved?: {
+      items: readonly unknown[];
+      /** Add boards from this app's file: same name replaces, the rest are added. */
+      onadd: (items: unknown[]) => {
+        added: number;
+        replaced: number;
+        skipped: number;
+      };
+    };
   } = $props();
 
-  const others = Object.values(APP_NAMES)
-    .filter((name) => name !== appName())
-    .join(", ");
+  const config = savedConfig();
+  const isBackup = $derived(saved !== undefined && config !== undefined);
+
+  let stats = $state<{ count: number; bytes: number } | null>(null);
+  $effect(() => {
+    if (!isBackup) return;
+    uploadsVersion();
+    let cancelled = false;
+    uploadStats()
+      .then((s) => {
+        if (!cancelled) stats = s;
+      })
+      .catch(() => {
+        // The count just doesn't show.
+      });
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  const otherNames = Object.values(APP_NAMES).filter(
+    (name) => name !== appName(),
+  );
+  const others = otherNames.join(", ");
+  /** e.g. "First / Then, Token Board or Choice Board". */
+  const othersOr = `${otherNames.slice(0, -1).join(", ")} or ${otherNames.at(-1)}`;
 
   let exporting = $state(false);
   let adding = $state(false);
@@ -58,8 +100,14 @@
       ready = null;
     }
     try {
-      const blob = await exportFavorites($state.snapshot(favorites));
-      const filename = favoritesFilename();
+      const blob = await exportFavorites(
+        $state.snapshot(favorites),
+        isBackup && saved ? $state.snapshot(saved.items) : undefined,
+      );
+      const filename = favoritesFilename(
+        new Date(),
+        isBackup ? appId() : undefined,
+      );
       ready = {
         url: URL.createObjectURL(blob),
         filename,
@@ -70,7 +118,9 @@
     } catch {
       message = {
         kind: "error",
-        text: "The favorites file couldn't be made. Please try again.",
+        text: isBackup
+          ? "The backup couldn't be made. Please try again."
+          : "The favorites file couldn't be made. Please try again.",
       };
     } finally {
       exporting = false;
@@ -97,10 +147,31 @@
       const parsed = await readFavoritesFile(file);
       const result = await addFavoritesFilePhotos(parsed);
       const added = onadd(result.favorites);
-      const from = parsed.manifest.from
-        ? ` from ${APP_NAMES[parsed.manifest.from]}`
-        : "";
-      let text = `Added ${plural(result.photos, "photo")} and ${plural(added, "new favorite")}${from}.`;
+      const fromHere = parsed.manifest.from === appId();
+      const boards =
+        fromHere && saved && config && parsed.manifest.saved
+          ? saved.onadd(parsed.manifest.saved)
+          : null;
+      const from =
+        parsed.manifest.from && !fromHere
+          ? ` from ${APP_NAMES[parsed.manifest.from]}`
+          : "";
+      const parts = [
+        plural(result.photos, "photo"),
+        plural(added, "new favorite"),
+      ];
+      if (boards && config) {
+        parts.push(
+          `${boards.added} new ${boards.added === 1 ? config.one : config.many}`,
+        );
+      }
+      let text = `Added ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}${from}.`;
+      if (boards && config && boards.replaced > 0) {
+        text += ` Replaced ${boards.replaced} ${boards.replaced === 1 ? config.one : config.many} with the same name.`;
+      }
+      if (boards && config && boards.skipped > 0) {
+        text += ` ${boards.skipped} ${boards.skipped === 1 ? config.one : config.many} didn't fit and ${boards.skipped === 1 ? "was" : "were"} left out.`;
+      }
       if (parsed.missing > 0) {
         text += ` ${plural(parsed.missing, "photo")} couldn't be read and ${parsed.missing === 1 ? "was" : "were"} skipped.`;
       }
@@ -111,7 +182,7 @@
         text:
           err instanceof BackupError
             ? err.message
-            : "The favorites file couldn't be added. Nothing was changed. Please try again.",
+            : "The file couldn't be added. Nothing was changed. Please try again.",
       };
     } finally {
       adding = false;
@@ -123,28 +194,52 @@
   <div
     class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
   >
-    <div>
-      <h3 class="font-semibold">Share favorites between apps</h3>
-      <p class="text-sm text-slate-600">
-        A file with your {plural(favorites.length, "favorite")} and photos, to add
-        to {others} (or this app on another device).
-      </p>
-    </div>
+    {#if isBackup && saved && config}
+      <div>
+        <h3 class="font-semibold">Backup</h3>
+        <p class="text-sm text-slate-600">
+          Saved only on this device, so keep a backup. It holds your {saved
+            .items.length}
+          {saved.items.length === 1 ? config.one : config.many}, {plural(
+            favorites.length,
+            "favorite",
+          )} and {stats ? plural(stats.count, "photo") : "photos"}{stats &&
+          stats.count > 0
+            ? ` (${formatBytes(stats.bytes)})`
+            : ""}. Add it here to bring them back, or in {othersOr} for the favorites
+          and photos.
+        </p>
+      </div>
+    {:else}
+      <div>
+        <h3 class="font-semibold">Share favorites between apps</h3>
+        <p class="text-sm text-slate-600">
+          A file with your {plural(favorites.length, "favorite")} and photos, to add
+          to {others} (or this app on another device).
+        </p>
+      </div>
+    {/if}
     <div class="flex shrink-0 flex-wrap gap-2">
       <button
         type="button"
-        class="min-h-11 rounded-full border-2 border-slate-300 px-4 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+        class="min-h-11 rounded-full px-4 font-semibold disabled:opacity-60 {isBackup
+          ? 'bg-accent text-white'
+          : 'border-2 border-slate-300 text-slate-700 hover:bg-slate-50'}"
         onclick={onDownload}
         disabled={exporting}
       >
-        {exporting ? "Making file…" : "Download favorites"}
+        {#if isBackup}
+          {exporting ? "Making backup…" : "Download backup"}
+        {:else}
+          {exporting ? "Making file…" : "Download favorites"}
+        {/if}
       </button>
       <label
         class="inline-flex min-h-11 cursor-pointer items-center rounded-full border-2 border-slate-300 px-4 font-semibold text-slate-700 focus-within:outline-3 focus-within:outline-blue-700 hover:bg-slate-50 {adding
           ? 'pointer-events-none opacity-60'
           : ''}"
       >
-        {adding ? "Adding…" : "Add favorites file"}
+        {adding ? "Adding…" : isBackup ? "Add backup" : "Add favorites file"}
         <input
           type="file"
           accept=".zip,application/zip,application/x-zip-compressed"
@@ -161,8 +256,12 @@
       class="mt-3 flex flex-col gap-2 rounded-xl bg-green-50 px-4 py-3 text-green-900 sm:flex-row sm:items-center sm:justify-between"
     >
       <p class="text-sm">
-        Favorites file ready ({formatBytes(ready.size)}). Open the other app's
-        Settings and choose <strong>Add favorites file</strong>.
+        {#if isBackup}
+          Backup ready ({formatBytes(ready.size)}). Didn't download?
+        {:else}
+          Favorites file ready ({formatBytes(ready.size)}). Open the other app's
+          Settings and choose <strong>Add favorites file</strong>.
+        {/if}
       </p>
       <div class="flex flex-wrap gap-2">
         <!-- A blob: URL for the file just made, not a page of the app. -->
@@ -195,3 +294,35 @@
     </p>
   {/if}
 </div>
+
+{#if isBackup && config}
+  <details class="group py-1">
+    <summary
+      class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-slate-700 [&::-webkit-details-marker]:hidden"
+    >
+      Good to know
+      <Icon
+        name="back"
+        class="size-5 -rotate-90 transition group-open:rotate-90"
+      />
+    </summary>
+    <ul class="list-disc space-y-1 pb-3 pl-5 text-sm text-slate-600">
+      <li>
+        Other devices, browsers and Home Screen apps each have their own
+        storage.
+      </li>
+      <li>
+        Clearing your browser's website data deletes your photos and {config.many}.
+        Your browser may also clear sites that haven't been opened in a while.
+      </li>
+      <li>
+        Adding a backup keeps what's here: a {config.one} with the same name is replaced
+        by the backup's, and the rest are added.
+      </li>
+      <li>
+        Added in {othersOr}, the file brings only its favorites and photos.
+      </li>
+      <li>The backup contains your photos, so keep it private.</li>
+    </ul>
+  </details>
+{/if}

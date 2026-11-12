@@ -259,6 +259,39 @@ describe("deleting a photo", () => {
   });
 });
 
+describe("boards from a backup file", () => {
+  it("replaces one with the same name and adds the rest", () => {
+    const { app } = setup();
+    app.rename(app.current.id, "Lucas");
+    app.setChoice(0, IPAD);
+    const lucasId = app.current.id;
+    app.create("Choice time");
+
+    const result = app.addBoards([
+      { id: "x", name: "LUCAS", layout: "2x1", choices: [SWING] },
+      { id: lucasId, name: "Kevin", choices: [BUBBLES] },
+    ]);
+
+    expect(result).toEqual({ added: 1, replaced: 1, skipped: 0 });
+    expect(app.boards.map((b) => b.name)).toEqual([
+      "LUCAS",
+      "Choice time",
+      "Kevin",
+    ]);
+    expect(app.boards[0].id).toBe(lucasId);
+    expect(app.boards[0].layout).toBe("2x1");
+    expect(labels(app.boards[0].choices.slice(0, 1))).toEqual(["swing"]);
+    expect(new Set(app.boards.map((b) => b.id)).size).toBe(3);
+  });
+
+  it("drops the blank first board when adding to a fresh app", () => {
+    const { app } = setup();
+    app.addBoards([{ id: "b", name: "Lucas", choices: [IPAD] }]);
+    expect(app.boards.map((b) => b.name)).toEqual(["Lucas"]);
+    expect(app.current.name).toBe("Lucas");
+  });
+});
+
 function memoryStorage(initial: Record<string, string> = {}) {
   const items = new Map(Object.entries(initial));
   return {

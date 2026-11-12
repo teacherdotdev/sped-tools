@@ -10,6 +10,7 @@ import {
   isSkinTone,
 } from "@sped-tools/shared/arasaac/appearance.ts";
 import { isBoardColor } from "@sped-tools/shared/colors/boardColors.ts";
+import { mergeByName } from "@sped-tools/shared/mergeByName.ts";
 import {
   mergeFavorites,
   toSymbolList,
@@ -318,19 +319,41 @@ export class ChoiceBoards implements SymbolLibrary {
     const [board] = this.#toBoards([deleted.board]);
     if (!board) return;
     // A blank board made only because the list was empty goes away again.
-    let list = this.boards;
-    if (
-      list.length === 1 &&
-      list[0].name === UNTITLED &&
-      list[0].choices.every((c) => !c)
-    ) {
-      list = [];
-    }
+    const list = this.#onlyPlaceholder() ? [] : this.boards;
     const copy = [...list];
     copy.splice(Math.min(deleted.index, copy.length), 0, board);
     this.boards = copy.slice(0, MAX_BOARDS);
     this.#saveBoards();
     this.open(board.id);
+  }
+
+  /**
+   * Add boards from a backup file: one with the same name as a board here replaces
+   * it, the rest are added at the end (as many as fit).
+   */
+  addBoards(value: unknown): {
+    added: number;
+    replaced: number;
+    skipped: number;
+  } {
+    // The blank board made only because the list was empty makes way.
+    const here = this.#onlyPlaceholder()
+      ? []
+      : ($state.snapshot(this.boards) as Board[]);
+    const merged = mergeByName(
+      here,
+      this.#toBoards(value),
+      MAX_BOARDS,
+      this.#newId,
+    );
+    if (merged.list.length > 0 && merged.added + merged.replaced > 0) {
+      this.boards = merged.list;
+      this.#saveBoards();
+      // Shows the first board if the one on screen made way.
+      this.#updateSettings({});
+    }
+    const { added, replaced, skipped } = merged;
+    return { added, replaced, skipped };
   }
 
   setBoardColor(id: string, boardColor: BoardColor): void {
@@ -492,6 +515,16 @@ export class ChoiceBoards implements SymbolLibrary {
   }
 
   // --- persistence ---------------------------------------------------------------
+
+  /** Whether the only board is the blank one made because there were none. */
+  #onlyPlaceholder(): boolean {
+    const list = this.boards;
+    return (
+      list.length === 1 &&
+      list[0].name === UNTITLED &&
+      list[0].choices.every((c) => !c)
+    );
+  }
 
   #find(id: string): Board | undefined {
     return this.boards.find((b) => b.id === id);

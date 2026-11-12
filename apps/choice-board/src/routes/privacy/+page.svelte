@@ -29,8 +29,9 @@
       Your choice boards, favorites, recent symbols and settings are kept in
       this browser's local storage, and photos you add are stored in the
       browser's own database on this device. None of it is uploaded: Choice
-      Board has no server to send it to. A backup .zip is made on the device and
-      goes only where you save or share it.
+      Board has no server to send it to. A backup .zip (your choice boards,
+      favorites and photos) is made on the device and goes only where you save
+      or share it.
     </p>
     <p>
       When you search for a symbol, the words you type are sent to
@@ -39,10 +40,6 @@
       >, and the symbol pictures are loaded from ARASAAC's servers, the way any
       website loads images. ARASAAC never receives your photos, your choice
       boards or the words you label them with.
-    </p>
-    <p>
-      A favorites file (Settings) holds your favorite symbols and your photos.
-      It is made on the device and goes only where you save or share it.
     </p>
     <p>
       Clearing this site's data in your browser erases everything Choice Board

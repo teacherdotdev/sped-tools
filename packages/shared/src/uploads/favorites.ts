@@ -1,7 +1,7 @@
 // Making and adding a favorites file (see favoritesFile.ts for the format) in the
 // browser: photos come from and go to this device's IndexedDB; favorites come from and
 // go to the app's state, which the caller passes in.
-import { appId } from "../app.ts";
+import { appId, savedConfig } from "../app.ts";
 import type { SymbolRef, UploadRecord } from "../types.ts";
 import { listUploads, putUploads } from "./db.ts";
 import {
@@ -13,9 +13,13 @@ import { BackupError, type BackupUpload } from "./manifest.ts";
 
 export { favoritesFilename } from "./favoritesFile.ts";
 
-/** A favorites .zip of `favorites` and every photo on this device. */
+/**
+ * A favorites .zip of `favorites` and every photo on this device, plus the app's
+ * `saved` boards when it keeps them (which makes it the app's backup).
+ */
 export async function exportFavorites(
   favorites: readonly SymbolRef[],
+  saved?: readonly unknown[],
 ): Promise<Blob> {
   const uploads: BackupUpload[] = [];
   for (const r of await listUploads()) {
@@ -27,13 +31,16 @@ export async function exportFavorites(
       data: new Uint8Array(await r.blob.arrayBuffer()),
     });
   }
-  const bytes = buildFavoritesZip(appId(), favorites, uploads);
+  const bytes = buildFavoritesZip(appId(), favorites, uploads, { saved });
   return new Blob([bytes as Uint8Array<ArrayBuffer>], {
     type: "application/zip",
   });
 }
 
-/** Read and check a picked favorites file without changing anything. */
+/**
+ * Read and check a picked favorites file (or an old backup) without changing anything.
+ * `manifest.saved` is only worth adding when `manifest.from` is this app.
+ */
 export async function readFavoritesFile(
   file: Blob,
 ): Promise<ParsedFavoritesFile> {
@@ -43,7 +50,11 @@ export async function readFavoritesFile(
   } catch {
     throw new BackupError("The file couldn't be read. Try choosing it again.");
   }
-  return readFavoritesZip(bytes);
+  const config = savedConfig();
+  return readFavoritesZip(
+    bytes,
+    config ? { app: appId(), name: config.name } : undefined,
+  );
 }
 
 /**

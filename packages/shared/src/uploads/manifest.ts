@@ -305,7 +305,9 @@ export function parseUploadEntries(value: unknown): BackupUploadEntry[] {
 }
 
 /** Which app's backup format this is, if it's any app's. */
-function appMadeBackup(format: unknown): keyof typeof APP_NAMES | undefined {
+export function appMadeBackup(
+  format: unknown,
+): keyof typeof APP_NAMES | undefined {
   return (Object.keys(APP_NAMES) as (keyof typeof APP_NAMES)[]).find(
     (id) => format === `${id}-backup`,
   );

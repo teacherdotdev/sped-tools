@@ -9,6 +9,7 @@ import {
   isSkinTone,
 } from "@sped-tools/shared/arasaac/appearance.ts";
 import { isBoardColor } from "@sped-tools/shared/colors/boardColors.ts";
+import { mergeByName } from "@sped-tools/shared/mergeByName.ts";
 import {
   mergeFavorites,
   toSymbolList,
@@ -321,19 +322,41 @@ export class Timetables implements SymbolLibrary {
     const [timetable] = this.#toTimetables([deleted.timetable]);
     if (!timetable) return;
     // A blank timetable made only because the list was empty goes away again.
-    let list = this.timetables;
-    if (
-      list.length === 1 &&
-      list[0].name === UNTITLED &&
-      list[0].steps.every((s) => !s.symbol)
-    ) {
-      list = [];
-    }
+    const list = this.#onlyPlaceholder() ? [] : this.timetables;
     const copy = [...list];
     copy.splice(Math.min(deleted.index, copy.length), 0, timetable);
     this.timetables = copy.slice(0, MAX_TIMETABLES);
     this.#saveTimetables();
     this.open(timetable.id);
+  }
+
+  /**
+   * Add timetables from a backup file: one with the same name as a timetable here
+   * replaces it, the rest are added at the end (as many as fit).
+   */
+  addTimetables(value: unknown): {
+    added: number;
+    replaced: number;
+    skipped: number;
+  } {
+    // Fresh step ids, so no step shares one with a step already here.
+    const incoming = this.#toTimetables(value).map((t) => ({
+      ...t,
+      steps: t.steps.map((step) => ({ ...step, id: this.#newId() })),
+    }));
+    // The blank timetable made only because the list was empty makes way.
+    const here = this.#onlyPlaceholder()
+      ? []
+      : ($state.snapshot(this.timetables) as Timetable[]);
+    const merged = mergeByName(here, incoming, MAX_TIMETABLES, this.#newId);
+    if (merged.list.length > 0 && merged.added + merged.replaced > 0) {
+      this.timetables = merged.list;
+      this.#saveTimetables();
+      // Shows the first timetable if the one on screen made way.
+      this.#updateSettings({});
+    }
+    const { added, replaced, skipped } = merged;
+    return { added, replaced, skipped };
   }
 
   setBoardColor(id: string, boardColor: BoardColor): void {
@@ -551,6 +574,16 @@ export class Timetables implements SymbolLibrary {
   }
 
   // --- persistence ---------------------------------------------------------------
+
+  /** Whether the only timetable is the blank one made because there were none. */
+  #onlyPlaceholder(): boolean {
+    const list = this.timetables;
+    return (
+      list.length === 1 &&
+      list[0].name === UNTITLED &&
+      list[0].steps.every((s) => !s.symbol)
+    );
+  }
 
   #find(id: string): Timetable | undefined {
     return this.timetables.find((t) => t.id === id);
