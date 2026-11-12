@@ -299,8 +299,9 @@
     {index}
     favorite={app.isFavorite(symbol)}
     onpick={() => {
-      sheetFor = null;
+      // Read `index` before clearing `sheetFor`: an {@const} follows its source.
       pickerFor = index;
+      sheetFor = null;
     }}
     onsavelabel={(label) => {
       app.setLabel(index, label);
