@@ -59,14 +59,21 @@
           ></span>
           <span class="flex min-w-0 flex-1 flex-col gap-1">
             <span class="truncate text-lg font-bold">{timetable.name}</span>
-            <span class="flex items-center gap-1" aria-hidden="true">
+            <!-- One row of whole pictures: any that don't fit (and then the count)
+                 wrap onto a hidden second line, so none run under the buttons. -->
+            <span
+              class="flex h-8 flex-wrap items-center gap-1 overflow-hidden"
+              aria-hidden="true"
+            >
               {#each pictures.slice(0, PREVIEW) as symbol, i (i)}
                 <span class="size-8 shrink-0">
                   <SymbolImage {symbol} size={300} />
                 </span>
               {/each}
               {#if pictures.length > PREVIEW}
-                <span class="text-sm font-semibold text-slate-500">
+                <span
+                  class="flex h-8 items-center text-sm font-semibold text-slate-500"
+                >
                   +{pictures.length - PREVIEW}
                 </span>
               {/if}
@@ -109,10 +116,7 @@
   </ul>
 
   {#snippet footer()}
-    <div class="flex items-center justify-between gap-3">
-      <p class="text-sm text-slate-600">
-        Copy a timetable to make another day's, then change what's different.
-      </p>
+    <div class="flex items-center justify-end gap-3">
       <button
         type="button"
         class="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-accent px-5 font-semibold text-white active:bg-accent-dark disabled:opacity-40"
