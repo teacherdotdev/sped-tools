@@ -2,6 +2,7 @@
   import "./layout.css";
   import { applyHighContrast } from "@sped-tools/shared/highContrast.ts";
   import { keepRecolored } from "@sped-tools/shared/arasaac/saved.ts";
+  import StorageNotice from "@sped-tools/shared/components/StorageNotice.svelte";
   import favicon from "#lib/assets/favicon.svg";
   import { app } from "#lib/state.svelte.ts";
   import type { LayoutProps } from "./$types";
@@ -22,3 +23,6 @@
 </svelte:head>
 
 {@render children()}
+
+<!-- Once per device: everything is kept only here, so keep a backup. -->
+<StorageNotice />
