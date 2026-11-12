@@ -6,6 +6,7 @@ import {
   isSkinTone,
   pictogramLook,
 } from "@sped-tools/shared/arasaac/appearance.ts";
+import { isBoardColor } from "@sped-tools/shared/colors/boardColors.ts";
 import { mergeFavorites } from "@sped-tools/shared/symbolRefs.ts";
 import { isCardColor } from "#lib/cardColors.ts";
 import {
@@ -110,6 +111,9 @@ function toSettings(value: unknown): Settings {
       3: toHeadings(saved[3], 3),
       4: toHeadings(saved[4], 4),
     },
+    boardColor: isBoardColor(raw.boardColor)
+      ? raw.boardColor
+      : DEFAULT_SETTINGS.boardColor,
     cardColors: {
       2: toCardColors(colors[2], 2),
       3: toCardColors(colors[3], 3),

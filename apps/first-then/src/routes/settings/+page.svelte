@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
+  import BoardColorPicker from "@sped-tools/shared/components/BoardColorPicker.svelte";
   import AppearancePicker from "@sped-tools/shared/arasaac/AppearancePicker.svelte";
   import Attribution from "@sped-tools/shared/arasaac/Attribution.svelte";
   import HighContrastSetting from "@sped-tools/shared/components/HighContrastSetting.svelte";
@@ -148,6 +149,24 @@
               />
             {/each}
           </div>
+        </div>
+
+        <div class="flex flex-col gap-3 py-4">
+          <div>
+            <h3 class="font-semibold">Board color</h3>
+            <p class="text-sm text-slate-600">
+              Give each student their own color. High-contrast colors can help
+              students with low vision.
+              {#if app.settings.highContrast}
+                Not shown while high contrast is on.
+              {/if}
+            </p>
+          </div>
+          <BoardColorPicker
+            size="small"
+            selected={app.settings.boardColor}
+            onselect={(boardColor) => app.updateSettings({ boardColor })}
+          />
         </div>
 
         <div class="flex flex-col gap-3 py-4">

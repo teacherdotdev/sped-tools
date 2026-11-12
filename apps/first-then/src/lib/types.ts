@@ -4,6 +4,10 @@
 // Symbols, photos, appearance and language are shared by every app.
 export * from "@sped-tools/shared/types.ts";
 
+/** Board colors are listed (and their ids defined) in the palette, boardColors.ts. */
+export type { BoardColor };
+
+import type { BoardColor } from "@sped-tools/shared/colors/boardColors.ts";
 import {
   DEFAULT_APPEARANCE,
   type Appearance,
@@ -35,6 +39,8 @@ export interface Settings {
   slotCount: SlotCount;
   /** Header words over each step, kept separately for each layout. */
   headings: Record<SlotCount, string[]>;
+  /** Background behind the cards, e.g. the color of the student it's for. */
+  boardColor: BoardColor;
   /** Card color for each step, kept separately for each layout. */
   cardColors: Record<SlotCount, CardColor[]>;
   /** Language used for ARASAAC search and keywords. */
@@ -63,6 +69,7 @@ export const DEFAULT_SETTINGS: Settings = {
     3: ["FIRST", "NEXT", "THEN"],
     4: ["FIRST", "NEXT", "THEN", "LAST"],
   },
+  boardColor: "white",
   cardColors: {
     2: ["white", "white"],
     3: ["white", "white", "white"],
