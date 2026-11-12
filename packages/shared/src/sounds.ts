@@ -3,9 +3,10 @@
 // Each app names its own sounds and their notes, and its state module decides *which*
 // sound to ask for (see `SoundPlayer`); this module only knows how to play them.
 // Browsers only let audio start from a user gesture, so the audio context is created
-// and resumed on the first tap anywhere on the page, and resumed again whenever the
-// browser has suspended it (e.g. after the iPad was locked). Nothing here may throw:
-// without Web Audio the app simply stays quiet.
+// on the first tap anywhere on the page and resumed on any later tap that finds it
+// paused (e.g. after the iPad was locked). A sound asked for while it's paused waits
+// for it to run; a context that won't run is replaced on the next tap. Nothing here
+// may throw: without Web Audio the app simply stays quiet.
 
 /** Plays one of an app's sounds on request. Tests pass a recorder instead. */
 export interface SoundPlayer<Sound extends string> {
@@ -30,6 +31,11 @@ const OVERTONE = 0.12;
 const ATTACK = 0.015;
 /** Gestures that browsers (including iOS Safari) accept as permission to play audio. */
 const GESTURES = ["pointerup", "touchend", "click", "keydown"] as const;
+/**
+ * Longest a sound waits for paused audio to start again. Any later and it wouldn't
+ * seem to belong to the tap, so it's dropped (and the next tap starts fresh audio).
+ */
+const WAKE_LIMIT_MS = 400;
 
 type AudioContextClass = typeof AudioContext;
 
@@ -78,71 +84,125 @@ function playNote(
 }
 
 /**
+ * Ask a paused audio context to run again. True once it is running; false if it
+ * isn't within `ms` (refused, or stuck the way iOS Safari can leave one after the
+ * iPad was locked or a call came in).
+ */
+function resumed(audio: AudioContext, ms: number): Promise<boolean> {
+  return new Promise((done) => {
+    const finish = () => {
+      clearTimeout(timer);
+      done(audio.state === "running");
+    };
+    const timer = setTimeout(finish, ms);
+    try {
+      Promise.resolve(audio.resume()).then(finish, finish);
+    } catch {
+      finish();
+    }
+  });
+}
+
+/**
  * The real sound player for an app's sounds (`notes` gives each sound's notes). Call
- * once: it listens for the first tap to start the audio context. Safe to call where
- * there is no `window` (tests, build).
+ * once: it listens for taps to start (and restart) the audio context. Safe to call
+ * where there is no `window` (tests, build).
  */
 export function createWebAudioPlayer<Sound extends string>(
   notes: Record<Sound, readonly Note[]>,
 ): SoundPlayer<Sound> {
   let context: AudioContext | null = null;
   let unavailable = false;
+  /** The context being woken up, if it's paused: true once it's running. */
+  let waking: Promise<boolean> | null = null;
+  /**
+   * A wake-up that didn't take. The next tap replaces the context with a new one,
+   * which is what reloading the page used to be needed for.
+   */
+  let stuck = false;
 
-  /** The running (or resuming) audio context, created on first use. */
-  function ready(): AudioContext | null {
-    if (unavailable) return null;
+  function replace(): void {
+    const old = context;
+    context = null;
+    waking = null;
+    stuck = false;
     try {
-      if (!context) {
+      Promise.resolve(old?.close()).catch(() => {});
+    } catch {
+      // Already closed.
+    }
+  }
+
+  /**
+   * The audio context, created on first use and asked to run if it's paused. Only
+   * called during a tap or key press, the only time browsers let audio start.
+   */
+  function wake(): AudioContext | null {
+    if (unavailable) return null;
+    if (context && (stuck || context.state === "closed")) replace();
+    if (!context) {
+      try {
         const Context = audioContextClass();
         if (!Context) {
           unavailable = true;
           return null;
         }
         context = new Context();
-      }
-    } catch {
-      unavailable = true;
-      return null;
-    }
-    // "suspended" before the first gesture; "interrupted" on iOS after a call or lock.
-    if (context.state !== "running") {
-      try {
-        Promise.resolve(context.resume()).catch(() => {
-          // Not allowed yet: the next tap tries again.
-        });
       } catch {
-        // As above.
+        unavailable = true;
+        return null;
       }
+    }
+    // "suspended" before the first tap and after the browser pauses audio (e.g. the
+    // iPad was locked); "interrupted" on iOS after a call.
+    if (context.state !== "running" && !waking) {
+      const audio = context;
+      waking = resumed(audio, WAKE_LIMIT_MS).then((running) => {
+        if (audio === context) {
+          waking = null;
+          if (!running) stuck = true;
+        }
+        return running;
+      });
     }
     return context;
   }
 
-  if (typeof window !== "undefined") {
-    const unlock = () => {
-      if (ready()?.state === "running" || unavailable) {
-        for (const type of GESTURES) {
-          window.removeEventListener(type, unlock, true);
-        }
+  function schedule(audio: AudioContext, sound: Sound): void {
+    try {
+      // A hair in the future, so the first note's fade-in is never cut short.
+      const at = audio.currentTime + 0.01;
+      for (const note of notes[sound]) {
+        playNote(audio, audio.destination, at, note);
       }
-    };
+    } catch {
+      // A browser quirk must never break the app.
+    }
+  }
+
+  // Every tap wakes the audio, not just the first: browsers pause it again later.
+  if (typeof window !== "undefined") {
     for (const type of GESTURES) {
-      window.addEventListener(type, unlock, { capture: true, passive: true });
+      window.addEventListener(type, () => void wake(), {
+        capture: true,
+        passive: true,
+      });
     }
   }
 
   return {
     play(sound) {
-      const audio = ready();
+      const audio = wake();
       if (!audio) return;
-      try {
-        // A hair in the future, so the first note's fade-in is never cut short.
-        const at = audio.currentTime + 0.01;
-        for (const note of notes[sound]) {
-          playNote(audio, audio.destination, at, note);
-        }
-      } catch {
-        // A browser quirk must never break the app.
+      if (audio.state === "running") {
+        schedule(audio, sound);
+        return;
       }
+      // Paused: play once it's running again, from then. Scheduled now, a short
+      // chime would start and fade before the audio woke, and never be heard.
+      void waking?.then((running) => {
+        if (running && audio === context) schedule(audio, sound);
+      });
     },
   };
 }
