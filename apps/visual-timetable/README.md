@@ -3,8 +3,8 @@
 A digital visual timetable ("First / Then, but longer") for tablets and other devices,
 built for teachers of students with high support needs. Each step is a picture (an
 AAC symbol from [ARASAAC](https://arasaac.org) or the teacher's own photo) and a word,
-top to bottom. Tap a step when it's over: the picture grays out and a green check
-folds over half of it, like the paper checkmark flap on a printed schedule.
+top to bottom. Tap a step when it's over: the picture grays out and a round green check
+appears in its middle.
 
 - **Saved timetables.** Teachers keep one per student and part of the day (e.g.
   "Sam · Monday morning"), listed by name so a student's sit together. Copy Monday's

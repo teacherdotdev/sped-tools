@@ -378,6 +378,16 @@ export class Timetables implements SymbolLibrary {
     this.#setSteps(copy);
   }
 
+  /** Move a step to another place (dragged in edit mode); the rest close up around it. */
+  moveStepTo(from: number, to: number): void {
+    const steps = this.current.steps;
+    if (from === to || !steps[from] || to < 0 || to >= steps.length) return;
+    const copy = [...steps];
+    const [step] = copy.splice(from, 1);
+    copy.splice(to, 0, step);
+    this.#setSteps(copy);
+  }
+
   /** Put a symbol on a step (it starts not done) and remember it in recents. */
   setSymbol(index: number, ref: SymbolRef): void {
     const step = this.current.steps[index];

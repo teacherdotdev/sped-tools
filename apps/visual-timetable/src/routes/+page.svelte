@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
+  import { flip } from "svelte/animate";
   import {
     BOARD_COLORS,
     boardColorSwatch,
@@ -15,6 +16,7 @@
   import StepRow from "#lib/components/StepRow.svelte";
   import StepSheet from "#lib/components/StepSheet.svelte";
   import TimetableList from "#lib/components/TimetableList.svelte";
+  import { DragToReorder } from "#lib/dragToReorder.svelte.ts";
   import { app } from "#lib/state.svelte.ts";
   import {
     MAX_NAME_LENGTH,
@@ -37,6 +39,24 @@
   /** Index of the step whose sheet is open (edit mode). */
   let sheetFor = $state<number | null>(null);
   let listOpen = $state(false);
+
+  /** Edit mode: drag a step up or down to move it. */
+  const drag = new DragToReorder({
+    ids: () => timetable.steps.map((step) => step.id),
+    enabled: () => editing,
+    onmove: (from, to) => app.moveStepTo(from, to),
+  });
+  /** The steps in the order shown: while dragging, the others make room. */
+  const shown = $derived(
+    drag.order
+      ? drag.order
+          .map((id) => timetable.steps.find((step) => step.id === id))
+          .filter((step) => step !== undefined)
+      : timetable.steps,
+  );
+  const reduceMotion =
+    typeof matchMedia === "function" &&
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
   let paletteOpen = $state(false);
   let printOpen = $state(false);
   let nameSheet = $state<
@@ -208,23 +228,37 @@
   <!-- One column, top to bottom. On a landscape screen more than five steps make two
        columns, still read top to bottom, so each step stays big enough to see. -->
   <ol
-    class="steps mx-auto grid min-h-0 w-full max-w-3xl flex-1 grid-cols-1 content-start gap-[clamp(0.375rem,1.5vmin,0.875rem)] overflow-y-auto p-1"
+    {@attach drag.list}
+    class="steps relative mx-auto grid min-h-0 w-full max-w-3xl flex-1 grid-cols-1 content-start gap-[clamp(0.25rem,1vmin,0.5rem)] overflow-y-auto p-1"
     class:two-columns={timetable.steps.length > 5}
     style:--rows={timetable.steps.length}
     style:--half={Math.ceil(timetable.steps.length / 2)}
   >
-    {#each timetable.steps as step, index (step.id)}
-      <StepRow
-        {step}
-        {index}
-        count={timetable.steps.length}
-        {editing}
-        lineArt={highContrast}
-        onpick={() => (pickerFor = index)}
-        onedit={() => (sheetFor = index)}
-        ontoggle={() => app.toggleDone(index)}
-        onmove={(by) => app.moveStep(index, by)}
-      />
+    {#each shown as step (step.id)}
+      {@const index = timetable.steps.indexOf(step)}
+      {@const lifted = drag.dragId === step.id}
+      <li
+        data-id={step.id}
+        class="grid min-h-0 min-w-0 {lifted
+          ? 'relative z-10 cursor-grabbing'
+          : editing
+            ? 'cursor-grab'
+            : ''}"
+        animate:flip={{ duration: lifted || reduceMotion ? 0 : 200 }}
+      >
+        <StepRow
+          {step}
+          {index}
+          count={timetable.steps.length}
+          {editing}
+          {lifted}
+          lineArt={highContrast}
+          onpick={() => (pickerFor = index)}
+          onedit={() => (sheetFor = index)}
+          ontoggle={() => app.toggleDone(index)}
+          onmove={(by) => app.moveStep(index, by)}
+        />
+      </li>
     {/each}
   </ol>
 

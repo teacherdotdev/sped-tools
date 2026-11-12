@@ -130,6 +130,45 @@ describe("changing the steps", () => {
     ]);
   });
 
+  it("drags a step to another place, keeping its check", () => {
+    const { app } = setup();
+    fill(app, [MEETING, CALENDAR, READING, OT]);
+    app.toggleDone(0);
+
+    app.moveStepTo(0, 2);
+    expect(labels(app.current)).toEqual([
+      "calendar",
+      "reading",
+      "meeting",
+      "OT",
+    ]);
+    expect(app.current.steps[2].done).toBe(true);
+
+    app.moveStepTo(3, 0);
+    expect(labels(app.current)).toEqual([
+      "OT",
+      "calendar",
+      "reading",
+      "meeting",
+    ]);
+  });
+
+  it("ignores a drag to the same place or off the timetable", () => {
+    const { app } = setup();
+    fill(app, [MEETING, CALENDAR, READING, OT]);
+
+    app.moveStepTo(1, 1);
+    app.moveStepTo(1, 4);
+    app.moveStepTo(-1, 2);
+
+    expect(labels(app.current)).toEqual([
+      "meeting",
+      "calendar",
+      "reading",
+      "OT",
+    ]);
+  });
+
   it("adds steps up to ten and removes them down to one", () => {
     const { app } = setup();
 
