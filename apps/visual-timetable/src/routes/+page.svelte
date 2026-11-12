@@ -12,6 +12,7 @@
   import NameSheet from "@sped-tools/shared/components/NameSheet.svelte";
   import SymbolPicker from "@sped-tools/shared/components/SymbolPicker.svelte";
   import UndoToast from "@sped-tools/shared/components/UndoToast.svelte";
+  import PrintInstructions from "#lib/components/PrintInstructions.svelte";
   import PrintSheet from "#lib/components/PrintSheet.svelte";
   import StepRow from "#lib/components/StepRow.svelte";
   import StepSheet from "#lib/components/StepSheet.svelte";
@@ -214,6 +215,18 @@
           {editing ? "Done" : "Edit"}
         </span>
       </button>
+      <!-- On a phone, printing is in Settings, to leave room for the timetable's name. -->
+      <button
+        type="button"
+        class="{control} w-11 justify-center phone:hidden"
+        aria-label="Print"
+        title="Print"
+        aria-haspopup="dialog"
+        aria-expanded={printOpen}
+        onclick={() => (printOpen = true)}
+      >
+        <Icon name="print" class="size-5" />
+      </button>
       <a
         href={resolve("/settings")}
         class="{control} w-11 justify-center"
@@ -272,15 +285,6 @@
       >
         <Icon name="plus" class="size-5" />
         {app.canAddStep ? "Add a step" : "10 steps is the most"}
-      </button>
-      <button
-        type="button"
-        class="{control} gap-2 px-5"
-        aria-haspopup="dialog"
-        onclick={() => (printOpen = true)}
-      >
-        <Icon name="print" class="size-5" />
-        Print
       </button>
     </div>
   {/if}
@@ -403,26 +407,7 @@
     onclose={() => (printOpen = false)}
   >
     <div class="flex flex-col gap-4 overflow-y-auto p-5">
-      <p class="leading-relaxed text-slate-700">
-        One sheet, like a paper schedule with fold-over checks: the steps on the
-        front, a green check on the back of each step's flap.
-      </p>
-      <ol class="grid list-decimal gap-2 pl-5 leading-relaxed text-slate-700">
-        <li>
-          Print on <strong>both sides</strong>, flipping on the
-          <strong>long edge</strong>, at <strong>actual size</strong> (100%). No two-sided
-          printer? Print page 1, then put the sheet back in and print page 2 on its
-          back.
-        </li>
-        <li>
-          Cut along the dashed lines on the right half, from the edge of the
-          paper to the fold line.
-        </li>
-        <li>
-          When a step is done, fold its flap over it: the green check covers the
-          picture.
-        </li>
-      </ol>
+      <PrintInstructions />
       <div class="flex justify-end gap-3">
         <button
           type="button"

@@ -7,6 +7,8 @@
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import BackupPanel from "@sped-tools/shared/uploads/BackupPanel.svelte";
   import FavoritesFilePanel from "@sped-tools/shared/uploads/FavoritesFilePanel.svelte";
+  import PrintInstructions from "#lib/components/PrintInstructions.svelte";
+  import PrintSheet from "#lib/components/PrintSheet.svelte";
   import { app } from "#lib/state.svelte.ts";
   import type { Language } from "#lib/types.ts";
 
@@ -19,6 +21,12 @@
     "divide-y divide-slate-100 rounded-2xl bg-white px-4 shadow-sm sm:px-5";
   const row =
     "flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6";
+  /** The timetable to print: the open one, unless another is picked here. */
+  let printId = $state<string | null>(null);
+  const toPrint = $derived(
+    app.timetables.find((t) => t.id === printId) ?? app.current,
+  );
+
   const sectionTitle =
     "px-1 pb-2 text-sm font-bold tracking-wide text-slate-500 uppercase";
 </script>
@@ -27,7 +35,7 @@
   <title>Settings · Visual Timetable</title>
 </svelte:head>
 
-<div class="min-h-screen-safe bg-board-bg">
+<div class="min-h-screen-safe bg-board-bg print:hidden">
   <header
     class="sticky top-0 z-10 border-b border-slate-200 bg-white text-slate-800"
   >
@@ -121,16 +129,42 @@
             Clear recents
           </button>
         </div>
+      </div>
+    </section>
 
-        <div class={row}>
-          <div>
-            <h3 class="font-semibold">Printing</h3>
-            <p class="text-sm text-slate-600">
-              Prints one two-sided sheet with fold-over checks. On the
-              timetable, tap <strong>Edit</strong>, then <strong>Print</strong> for
-              the steps.
+    <section aria-labelledby="print-title">
+      <h2 id="print-title" class={sectionTitle}>Print</h2>
+      <div class="{card} flex flex-col gap-4 py-4">
+        <PrintInstructions />
+        <div
+          class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
+        >
+          {#if app.timetables.length > 1}
+            <label class="flex min-w-0 flex-col gap-1">
+              <span class="font-semibold">Timetable</span>
+              <select
+                class="min-h-12 min-w-0 rounded-xl border-2 border-slate-300 bg-white px-3 text-lg"
+                value={toPrint.id}
+                onchange={(event) => (printId = event.currentTarget.value)}
+              >
+                {#each app.sorted as timetable (timetable.id)}
+                  <option value={timetable.id}>{timetable.name}</option>
+                {/each}
+              </select>
+            </label>
+          {:else}
+            <p class="min-w-0 break-words text-slate-700">
+              Prints <strong>{toPrint.name}</strong>
             </p>
-          </div>
+          {/if}
+          <button
+            type="button"
+            class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 self-start rounded-full bg-accent px-6 font-semibold text-white active:bg-accent-dark sm:self-auto"
+            onclick={() => window.print()}
+          >
+            <Icon name="print" class="size-5" />
+            Print
+          </button>
         </div>
       </div>
     </section>
@@ -168,3 +202,5 @@
     </footer>
   </main>
 </div>
+
+<PrintSheet timetable={toPrint} lineArt={app.settings.highContrast} />
