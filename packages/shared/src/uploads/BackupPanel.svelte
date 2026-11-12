@@ -147,7 +147,7 @@
 
 <div class="py-4">
   <div
-    class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+    class="flex flex-col gap-3 @xl:flex-row @xl:items-center @xl:justify-between @xl:gap-6"
   >
     <div>
       <h3 class="font-semibold">Saved only on this device</h3>
@@ -194,7 +194,7 @@
   {/if}
   {#if ready}
     <div
-      class="mt-3 flex flex-col gap-2 rounded-xl bg-green-50 px-4 py-3 text-green-900 sm:flex-row sm:items-center sm:justify-between"
+      class="mt-3 flex flex-col gap-2 rounded-xl bg-green-50 px-4 py-3 text-green-900 @lg:flex-row @lg:items-center @lg:justify-between"
     >
       <p class="text-sm">
         Backup ready ({formatBytes(ready.size)}). Didn't download?

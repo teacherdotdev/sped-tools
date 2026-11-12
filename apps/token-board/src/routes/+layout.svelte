@@ -3,7 +3,7 @@
   import { untrack } from "svelte";
   import "./layout.css";
   import { keepRecolored } from "@sped-tools/shared/arasaac/saved.ts";
-  import favicon from "#lib/assets/favicon.svg";
+  import favicon from "@sped-tools/shared/assets/apps/token-board.svg";
   import { app } from "#lib/state.svelte.ts";
   import { symbolKey } from "#lib/types.ts";
   import type { LayoutProps } from "./$types";

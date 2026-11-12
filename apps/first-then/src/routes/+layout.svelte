@@ -2,7 +2,7 @@
   import "./layout.css";
   import { applyHighContrast } from "@sped-tools/shared/highContrast.ts";
   import { keepRecolored } from "@sped-tools/shared/arasaac/saved.ts";
-  import favicon from "#lib/assets/favicon.svg";
+  import favicon from "@sped-tools/shared/assets/apps/first-then.svg";
   import { app } from "#lib/state.svelte.ts";
   import type { LayoutProps } from "./$types";
 

@@ -3,7 +3,7 @@
   import { applyHighContrast } from "@sped-tools/shared/highContrast.ts";
   import { keepRecolored } from "@sped-tools/shared/arasaac/saved.ts";
   import StorageNotice from "@sped-tools/shared/components/StorageNotice.svelte";
-  import favicon from "#lib/assets/favicon.svg";
+  import favicon from "@sped-tools/shared/assets/apps/choice-board.svg";
   import { app } from "#lib/state.svelte.ts";
   import type { LayoutProps } from "./$types";
 

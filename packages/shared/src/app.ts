@@ -16,6 +16,29 @@ export const APP_NAMES = {
 
 export type AppId = keyof typeof APP_NAMES;
 
+/**
+ * Where each app lives and what it's for, in a line (shown in every app's settings
+ * under "More apps"). Each app's icon is `assets/apps/<id>.svg`.
+ */
+export const APP_SITES: Record<AppId, { domain: string; pitch: string }> = {
+  "first-then": {
+    domain: "firstthen.org",
+    pitch: "Show what comes first, then what comes next, in pictures.",
+  },
+  "token-board": {
+    domain: "tokenboard.org",
+    pitch: "Students earn tokens, one at a time, toward a reward they chose.",
+  },
+  "visual-timetable": {
+    domain: "visualtimetable.org",
+    pitch: "The day's activities in order, checked off as they're done.",
+  },
+  "choice-board": {
+    domain: "choiceboard.org",
+    pitch: "Students make a choice by tapping a picture.",
+  },
+};
+
 export function isAppId(value: unknown): value is AppId {
   return typeof value === "string" && Object.hasOwn(APP_NAMES, value);
 }
