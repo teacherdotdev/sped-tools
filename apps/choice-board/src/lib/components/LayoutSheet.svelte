@@ -55,10 +55,5 @@
         </button>
       {/each}
     </div>
-    <p class="text-sm leading-relaxed text-slate-600">
-      Across × down, on a landscape screen; turned sideways on a portrait one so
-      the pictures stay big. Pictures a smaller layout hides come back with a
-      bigger one.
-    </p>
   </div>
 </Modal>

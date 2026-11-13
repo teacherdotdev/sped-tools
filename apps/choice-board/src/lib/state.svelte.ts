@@ -127,6 +127,20 @@ function save(storage: KeyValueStorage | null, key: string, value: unknown) {
   }
 }
 
+/** Fill a layout's empty spots with the pictures past it, keeping the rest in order. */
+function fitChoices(
+  choices: readonly (SymbolRef | null)[],
+  layout: LayoutId,
+): (SymbolRef | null)[] {
+  const size = layoutSize(layout);
+  const overflow = choices.slice(size).filter((c) => c !== null);
+  const shown = choices
+    .slice(0, size)
+    .map((choice) => choice ?? overflow.shift() ?? null);
+  const fitted = [...shown, ...overflow];
+  return Array.from({ length: MAX_CHOICES }, (_, i) => fitted[i] ?? null);
+}
+
 /** Copy of `list` with one item swapped (`Array#with` is too new for older iPads). */
 function replaceAt<T>(list: readonly T[], index: number, item: T): T[] {
   const copy = [...list];
@@ -361,17 +375,20 @@ export class ChoiceBoards implements SymbolLibrary {
     this.#patch(id, { boardColor });
   }
 
-  /** Change the grid. Choices past the new size are kept, hidden, for a bigger one. */
+  /**
+   * Change the grid. Pictures past the new size move up into its empty spots, in
+   * reading order; any that still don't fit are kept, hidden, for a bigger one.
+   */
   setLayout(id: string, layout: LayoutId): void {
-    if (!isLayoutId(layout)) return;
-    this.#patch(id, { layout });
+    const board = this.#find(id);
+    if (!board || !isLayoutId(layout)) return;
+    this.#patch(id, { layout, choices: fitChoices(board.choices, layout) });
   }
 
-  /** How many filled choices a layout would hide on the board on screen. */
+  /** How many pictures a layout would hide on the board on screen. */
   hiddenBy(layout: LayoutId): number {
-    return this.current.choices
-      .slice(layoutSize(layout))
-      .filter((c) => c !== null).length;
+    const filled = this.current.choices.filter((c) => c !== null).length;
+    return Math.max(0, filled - layoutSize(layout));
   }
 
   // --- choices on the board on screen ------------------------------------------

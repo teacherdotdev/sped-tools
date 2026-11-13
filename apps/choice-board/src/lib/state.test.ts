@@ -96,28 +96,38 @@ describe("layouts", () => {
     expect(app.shown).toHaveLength(10);
   });
 
-  it("hides choices past a smaller layout without losing them", () => {
+  it("moves pictures up into a smaller layout's empty spots", () => {
+    const { app } = setup();
+    app.setLayout(app.current.id, "4x2");
+    app.setChoice(4, IPAD); // bottom left
+
+    expect(app.hiddenBy("2x2")).toBe(0);
+    app.setLayout(app.current.id, "2x2");
+    expect(labels(app.shown)).toEqual(["iPad", null, null, null]);
+  });
+
+  it("hides only the pictures a smaller layout has no room for", () => {
     const { app } = setup();
     app.setLayout(app.current.id, "3x3");
     app.setChoice(0, IPAD);
     app.setChoice(4, BUBBLES);
     app.setChoice(8, SWING);
 
-    expect(app.hiddenBy("2x1")).toBe(2);
+    expect(app.hiddenBy("2x1")).toBe(1);
     app.setLayout(app.current.id, "2x1");
-    expect(labels(app.shown)).toEqual(["iPad", null]);
+    expect(labels(app.shown)).toEqual(["iPad", "bubbles"]);
 
     app.setLayout(app.current.id, "3x3");
     expect(labels(app.shown)).toEqual([
       "iPad",
-      null,
-      null,
-      null,
       "bubbles",
-      null,
-      null,
-      null,
       "swing",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
     ]);
   });
 
