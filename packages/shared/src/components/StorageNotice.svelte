@@ -1,40 +1,23 @@
 <!--
-  Shown once per device, on the first page load: everything is kept only in this
-  browser, so the teacher should download a backup now and then (Settings). Put it in
-  the app's root +layout.svelte. Whether it has been seen is kept in localStorage
-  (`<id>:storage-notice-seen`), deliberately outside `stateNames`, so a backup never
-  carries it. Where storage can't be read at all, it doesn't show.
+  "Saved only on this device": everything is kept only in this browser, so the teacher
+  should download a backup now and then (Settings). Put it in the app's root
+  +layout.svelte; it opens when `showStorageNotice()` from `../storageNotice.svelte.ts`
+  is called (opening the saved boards list, adding a photo), once per device.
 -->
 <script lang="ts">
   import { resolve } from "$app/paths";
-  import { onMount } from "svelte";
-  import { savedConfig, storageKey } from "../app.ts";
+  import { savedConfig } from "../app.ts";
+  import {
+    closeStorageNotice,
+    storageNotice,
+  } from "../storageNotice.svelte.ts";
   import Modal from "./Modal.svelte";
 
-  const seenKey = () => storageKey("storage-notice-seen");
   const things = savedConfig()?.many ?? "boards";
-
-  let open = $state(false);
-
-  onMount(() => {
-    try {
-      open = localStorage.getItem(seenKey()) === null;
-    } catch {
-      // Storage blocked: nothing is kept anyway, and it would show on every load.
-    }
-  });
-
-  function close() {
-    open = false;
-    try {
-      localStorage.setItem(seenKey(), new Date().toISOString());
-    } catch {
-      // It may show again next time; nothing else to do.
-    }
-  }
+  const close = closeStorageNotice;
 </script>
 
-{#if open}
+{#if storageNotice.open}
   <Modal title="Saved only on this device" size="small" onclose={close}>
     <div class="flex flex-col gap-3 overflow-y-auto px-5 py-4 text-slate-700">
       <p>

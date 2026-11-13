@@ -8,6 +8,8 @@
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import Modal from "@sped-tools/shared/components/Modal.svelte";
   import SymbolImage from "@sped-tools/shared/components/SymbolImage.svelte";
+  import { showStorageNotice } from "@sped-tools/shared/storageNotice.svelte.ts";
+  import { onMount } from "svelte";
   import { app, layoutSize } from "#lib/state.svelte.ts";
   import type { Board } from "#lib/types.ts";
 
@@ -26,6 +28,9 @@
     ondelete: (board: Board) => void;
     onclose: () => void;
   } = $props();
+
+  // First time here: say these are kept only on this device.
+  onMount(showStorageNotice);
 
   const PREVIEW = 6;
 

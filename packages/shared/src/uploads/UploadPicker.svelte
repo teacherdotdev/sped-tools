@@ -8,6 +8,7 @@
   import { onDestroy } from "svelte";
   import Icon from "../components/Icon.svelte";
   import CameraCapture from "./CameraCapture.svelte";
+  import { showStorageNotice } from "../storageNotice.svelte.ts";
   import {
     MAX_LABEL_LENGTH,
     type SymbolRef,
@@ -188,6 +189,8 @@
         removePending(p.key);
       }
       failures = [];
+      // First photo: say photos are kept only on this device.
+      showStorageNotice();
     } catch (err) {
       saveError =
         err instanceof Error && /storage space/.test(err.message)

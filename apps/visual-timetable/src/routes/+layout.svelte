@@ -24,5 +24,5 @@
 
 {@render children()}
 
-<!-- Once per device: everything is kept only here, so keep a backup. -->
+<!-- Once per device, on opening the saved list or adding a photo: keep a backup. -->
 <StorageNotice />

@@ -1,4 +1,10 @@
 <!-- Accessible modal sheet (no <dialog>, which older iOS 15 Safari lacks). -->
+<script lang="ts" module>
+  // Open sheets, newest last: only the top one answers Escape and Tab when one
+  // opens over another (e.g. the storage notice over the boards list).
+  const openSheets: symbol[] = [];
+</script>
+
 <script lang="ts">
   import { onMount, type Snippet } from "svelte";
   import Icon from "./Icon.svelte";
@@ -21,7 +27,10 @@
   const titleId = `modal-title-${Math.random().toString(36).slice(2, 9)}`;
   let panel: HTMLDivElement;
 
+  const sheet = Symbol();
+
   onMount(() => {
+    openSheets.push(sheet);
     const previous =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -32,10 +41,14 @@
       const target = panel.querySelector<HTMLElement>("[data-autofocus]");
       (target ?? panel).focus();
     }
-    return () => previous?.focus();
+    return () => {
+      openSheets.splice(openSheets.indexOf(sheet), 1);
+      previous?.focus();
+    };
   });
 
   function onkeydown(event: KeyboardEvent) {
+    if (openSheets.at(-1) !== sheet) return;
     if (event.key === "Escape") {
       event.preventDefault();
       onclose();
