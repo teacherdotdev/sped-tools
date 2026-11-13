@@ -1,0 +1,16 @@
+{
+  // Editor and lint settings only: each app type-checks this package's code as part
+  // of its own `bun run check` (see the apps' tsconfig.json `include`).
+  "compilerOptions": {
+    "strict": true,
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["vite/client"]
+  },
+  "include": ["src"]
+}

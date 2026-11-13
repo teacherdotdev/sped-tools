@@ -1,0 +1,148 @@
+<!--
+  Renders a SymbolRef's picture: an ARASAAC pictogram or a photo from this device.
+  With `lineArt`, pictograms are drawn as bright lines for the high-contrast board.
+  Pictograms with a non-default skin or hair color come from `../arasaac/saved.ts`;
+  photos come from the uploads database (`../uploads/db.ts`). A photo that isn't on
+  this device (deleted, or a board restored without its photos) shows a gentle
+  placeholder instead of a broken image. Photos are never line art: in high contrast
+  they sit on a white mat, so dark lines on a transparent background still show on
+  the black card.
+-->
+<script lang="ts">
+  import { lineArtUrl, pictogramUrl } from "../arasaac/api.ts";
+  import { recoloredUrl } from "../arasaac/saved.ts";
+  import { uploadObjectUrl, uploadsVersion } from "../uploads/db.ts";
+  import type { SymbolRef } from "../types.ts";
+  import Icon from "./Icon.svelte";
+
+  let {
+    symbol,
+    size = 500,
+    lineArt = false,
+    class: className = "",
+  }: {
+    symbol: SymbolRef;
+    size?: 300 | 500;
+    lineArt?: boolean;
+    class?: string;
+  } = $props();
+
+  /** A photo, or a recolored pictogram (both loaded from this device when stored). */
+  const madeHere = $derived(
+    symbol.kind === "upload" || (!lineArt && !!(symbol.skin || symbol.hair)),
+  );
+
+  /** For `madeHere` pictures: undefined while loading, null when missing or failed. */
+  let localUrl = $state<string | null | undefined>(undefined);
+  let failedSrc = $state<string | null>(null);
+  let resolvedKey: string | null = null;
+  /** Bumped to load a failed picture again. */
+  let retries = $state(0);
+
+  // A board opened offline shows "Picture not loaded"; try again on reconnecting.
+  function onOnline() {
+    failedSrc = null;
+    if (madeHere && localUrl === null) retries += 1;
+  }
+
+  $effect(() => {
+    if (!madeHere) return;
+    void retries;
+    let key: string;
+    let load: () => Promise<string | null>;
+    if (symbol.kind === "upload") {
+      const id = symbol.id;
+      key = `upload:${id}`;
+      load = () => uploadObjectUrl(id);
+      // Re-resolve when photos are renamed, replaced, deleted or restored, so a
+      // revoked object URL is never shown.
+      uploadsVersion();
+    } else {
+      const { id, skin, hair } = symbol;
+      key = `arasaac:${id}:${skin}:${hair}`;
+      load = () => recoloredUrl(id, { skin, hair });
+    }
+    let cancelled = false;
+    // Only show the loading state for a different picture (avoids flicker on refresh).
+    if (resolvedKey !== key) localUrl = undefined;
+    resolvedKey = key;
+    load().then(
+      (url) => {
+        if (!cancelled) localUrl = url;
+      },
+      () => {
+        if (!cancelled) localUrl = null;
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  const src = $derived(
+    madeHere
+      ? (localUrl ?? null)
+      : symbol.kind === "arasaac"
+        ? lineArt
+          ? lineArtUrl(symbol.id)
+          : pictogramUrl(symbol.id, size)
+        : null,
+  );
+  const alt = $derived(symbol.label || "Symbol");
+  const missing = $derived(
+    (madeHere && localUrl === null) || (src !== null && failedSrc === src),
+  );
+</script>
+
+<svelte:window ononline={onOnline} />
+
+{#if missing}
+  <div
+    class="flex h-full w-full flex-col items-center justify-center gap-1 rounded-xl bg-slate-100 p-2 text-center text-slate-500 hc:bg-neutral-800 hc:text-neutral-300 {className}"
+    role="img"
+    aria-label={symbol.kind === "upload"
+      ? `${alt} (photo not on this device)`
+      : `${alt} (picture could not load)`}
+  >
+    <Icon name="photo" class="size-1/3 max-h-24 max-w-24" />
+    <span class="text-sm leading-tight font-semibold">
+      {symbol.kind === "upload"
+        ? "Photo not on this device"
+        : "Picture not loaded"}
+    </span>
+  </div>
+{:else if src && lineArt && symbol.kind === "arasaac"}
+  <!-- The black lines on transparent are a mask over a bright fill. The hidden
+       image is only there to notice when the picture fails to load. -->
+  <span
+    class="line-art block h-full w-full bg-hc-bright {className}"
+    style:--src={`url("${src}")`}
+    role="img"
+    aria-label={alt}
+  ></span>
+  <img {src} alt="" class="hidden" onerror={() => (failedSrc = src)} />
+{:else if src}
+  <img
+    {src}
+    {alt}
+    class="h-full w-full object-contain select-none {lineArt &&
+    symbol.kind === 'upload'
+      ? 'rounded-[8%] bg-white p-[5%]'
+      : ''} {className}"
+    draggable="false"
+    onerror={() => (failedSrc = src)}
+  />
+{:else}
+  <div
+    class="h-full w-full animate-pulse rounded-xl bg-slate-100 hc:bg-neutral-800 {className}"
+    role="img"
+    aria-label={alt}
+  ></div>
+{/if}
+
+<style>
+  .line-art {
+    -webkit-mask: var(--src) center / contain no-repeat;
+    mask: var(--src) center / contain no-repeat;
+  }
+</style>
