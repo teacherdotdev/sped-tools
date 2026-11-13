@@ -19,7 +19,8 @@
     | "down"
     | "list"
     | "copy"
-    | "print";
+    | "print"
+    | "grip";
 </script>
 
 <script lang="ts">
@@ -100,5 +101,14 @@
     <path d="M6 9V3h12v6" />
     <rect x="3" y="9" width="18" height="8" rx="2" />
     <path d="M7 14h10v7H7z" />
+  {:else if name === "grip"}
+    <g fill="currentColor" stroke="none">
+      <circle cx="9" cy="6" r="1.6" />
+      <circle cx="15" cy="6" r="1.6" />
+      <circle cx="9" cy="12" r="1.6" />
+      <circle cx="15" cy="12" r="1.6" />
+      <circle cx="9" cy="18" r="1.6" />
+      <circle cx="15" cy="18" r="1.6" />
+    </g>
   {/if}
 </svg>

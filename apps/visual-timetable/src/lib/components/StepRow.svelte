@@ -2,11 +2,13 @@
   One step of the timetable: the picture on the left, its word beside it.
   Tapping a filled step checks it off: the picture grays out and a round green check
   (the same one First / Then uses) sits in its middle, so the student can still see
-  what they've done. In edit mode the step instead shows
-  an edit button (and up/down arrows, except on phones), and tapping it opens the
-  step's sheet. Steps are dragged into a new order by the list (dragToReorder.svelte.ts).
+  what they've done. In edit mode the step instead shows a delete button, an edit
+  button and a grip, and tapping it opens the step's sheet. Steps are dragged into a
+  new order by the grip (dragToReorder.svelte.ts on the list), or moved with the up
+  and down arrow keys while the grip has focus. There are no on-screen arrows.
 -->
 <script lang="ts">
+  import { tick } from "svelte";
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import SymbolImage from "@sped-tools/shared/components/SymbolImage.svelte";
   import type { Step } from "#lib/types.ts";
@@ -15,6 +17,7 @@
     step,
     index,
     count,
+    canDelete,
     editing,
     lifted = false,
     lineArt = false,
@@ -22,12 +25,15 @@
     onedit,
     ontoggle,
     onmove,
+    ondelete,
   }: {
     step: Step;
     /** Position on the timetable, 0 = top. */
     index: number;
     /** How many steps the timetable has. */
     count: number;
+    /** Whether a step can be deleted (a timetable keeps at least one). */
+    canDelete: boolean;
     editing: boolean;
     /** Being dragged to a new place: raised off the page. */
     lifted?: boolean;
@@ -38,15 +44,31 @@
     /** Open the step's sheet (every tap does, in edit mode). */
     onedit: () => void;
     ontoggle: () => void;
+    /** Move the step one place up (-1) or down (+1), from the keyboard. */
     onmove: (by: -1 | 1) => void;
+    ondelete: () => void;
   } = $props();
+
+  function moveByKey(event: KeyboardEvent) {
+    const by =
+      event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : null;
+    if (by === null) return;
+    event.preventDefault();
+    const to = index + by;
+    if (to < 0 || to >= count) return;
+    onmove(by);
+    // Moving the step in the page drops focus; keep it, so the key can repeat.
+    void tick().then(() => grip?.focus());
+  }
+
+  let grip = $state<HTMLButtonElement>();
 
   const symbol = $derived(step.symbol);
   const label = $derived(symbol?.label ?? "");
   const name = $derived(label || `Step ${index + 1}`);
 
-  const arrow =
-    "inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition active:bg-slate-200 disabled:opacity-30 hc:bg-neutral-800 hc:text-neutral-100 hc:active:bg-neutral-700";
+  const round =
+    "inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-slate-100 transition active:bg-slate-200 disabled:opacity-30 hc:bg-neutral-800 hc:active:bg-neutral-700";
 </script>
 
 <div
@@ -112,33 +134,37 @@
   {/if}
 
   {#if editing}
-    <!-- Teacher controls: reorder, and open the step's sheet. -->
-    <div class="flex shrink-0 items-center gap-1.5 pr-2" data-no-drag>
+    <!-- Teacher controls: delete, open the step's sheet, and the grip to move it. -->
+    <div class="flex shrink-0 items-center gap-1.5 pr-1" data-no-drag>
       <button
         type="button"
-        class="{arrow} phone:hidden"
-        disabled={index === 0}
-        aria-label="Move {name} up"
-        onclick={() => onmove(-1)}
+        class="{round} text-red-600 hc:text-red-400"
+        disabled={!canDelete}
+        aria-label="Delete {name}"
+        onclick={ondelete}
       >
-        <Icon name="up" class="size-6" />
+        <Icon name="trash" class="size-5" />
       </button>
       <button
         type="button"
-        class="{arrow} phone:hidden"
-        disabled={index === count - 1}
-        aria-label="Move {name} down"
-        onclick={() => onmove(1)}
-      >
-        <Icon name="down" class="size-6" />
-      </button>
-      <button
-        type="button"
-        class="{arrow} @max-[22rem]:hidden"
+        class="{round} text-slate-700 @max-[22rem]:hidden hc:text-neutral-100"
         aria-label="Edit step {index + 1}: {name}"
         onclick={onedit}
       >
         <Icon name="pencil" class="size-5" />
+      </button>
+      <!-- Drag here to move the step (a finger can also hold anywhere on it). With
+           the keyboard: focus it and press the up or down arrow. -->
+      <button
+        type="button"
+        class="inline-flex h-11 w-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-full text-slate-400 hc:text-neutral-400"
+        data-drag-handle
+        bind:this={grip}
+        aria-label="Move {name}: press the up or down arrow key"
+        aria-keyshortcuts="ArrowUp ArrowDown"
+        onkeydown={moveByKey}
+      >
+        <Icon name="grip" class="size-6" />
       </button>
     </div>
   {/if}

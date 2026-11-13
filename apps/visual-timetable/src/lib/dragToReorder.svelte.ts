@@ -2,7 +2,8 @@
  * Drag the steps of a list into a new order (edit mode).
  *
  * A mouse drags as soon as it moves. A finger has to press and hold first, so a
- * swipe still scrolls a long list. While dragging, the picked-up item follows the
+ * swipe still scrolls a long list, except on the item's grip (an element marked
+ * `data-drag-handle`, styled `touch-action: none`), which drags straight away. While dragging, the picked-up item follows the
  * pointer and `order` holds the order to show, so the others make room (animate them
  * with `animate:flip`); nothing is saved until the item is dropped, then `onmove`.
  *
@@ -110,7 +111,8 @@ export class DragToReorder {
     if (!this.#enabled() || this.#press || this.dragId) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     const target = event.target as Element;
-    if (target.closest("[data-no-drag]")) return;
+    const handle = target.closest("[data-drag-handle]");
+    if (!handle && target.closest("[data-no-drag]")) return;
     const item = target.closest<HTMLElement>("[data-id]");
     if (!item?.dataset.id) return;
 
@@ -125,7 +127,10 @@ export class DragToReorder {
     };
     this.#x = event.clientX;
     this.#y = event.clientY;
-    if (touch) {
+    // The grip lifts at once; elsewhere on the item a finger holds first.
+    if (handle) {
+      this.#lift();
+    } else if (touch) {
       this.#press.timer = setTimeout(() => this.#lift(), HOLD_MS);
     }
   }

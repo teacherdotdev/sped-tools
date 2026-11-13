@@ -386,9 +386,21 @@ export class Timetables implements SymbolLibrary {
     return this.current.steps.length - 1;
   }
 
-  removeStep(index: number): void {
-    if (!this.canRemoveStep || !this.current.steps[index]) return;
+  /** Delete a step. Returns what was deleted, for "Undo". */
+  removeStep(index: number): { step: Step; index: number } | null {
+    const step = this.current.steps[index];
+    if (!this.canRemoveStep || !step) return null;
     this.#setSteps(this.current.steps.filter((_, i) => i !== index));
+    return { step, index };
+  }
+
+  /** Put back a deleted step where it was (on the timetable on screen). */
+  restoreStep(deleted: { step: Step; index: number }): void {
+    const steps = this.current.steps;
+    if (!this.canAddStep || steps.some((s) => s.id === deleted.step.id)) return;
+    const copy = [...steps];
+    copy.splice(Math.min(deleted.index, copy.length), 0, deleted.step);
+    this.#setSteps(copy);
   }
 
   /** Move a step one place up (-1) or down (+1), e.g. when the day changes. */

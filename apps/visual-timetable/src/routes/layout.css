@@ -1,7 +1,7 @@
 @import "@sped-tools/shared/theme.css";
 
 /* Phones (narrow, or short when turned sideways), e.g. `phone:hidden`. On a phone,
-   steps are dragged rather than moved with arrows, and printing is in Settings. */
+   printing is in Settings. */
 @custom-variant phone {
   @media (max-width: 39.99rem), (max-height: 31.99rem) {
     @slot;

@@ -98,6 +98,17 @@
     if (index !== null) pickerFor = index;
   }
 
+  function deleteStep(index: number) {
+    const deleted = app.removeStep(index);
+    if (!deleted) return;
+    const id = timetable.id;
+    const name = deleted.step.symbol?.label || `Step ${index + 1}`;
+    showToast(`Deleted “${name}”`, () => {
+      app.open(id);
+      app.restoreStep(deleted);
+    });
+  }
+
   function deleteTimetable(t: Timetable) {
     const deleted = app.remove(t.id);
     if (deleted) {
@@ -269,7 +280,9 @@
             onpick={() => (pickerFor = index)}
             onedit={() => (sheetFor = index)}
             ontoggle={() => app.toggleDone(index)}
+            canDelete={app.canRemoveStep}
             onmove={(by) => app.moveStep(index, by)}
+            ondelete={() => deleteStep(index)}
           />
         </li>
       {/each}
@@ -342,7 +355,7 @@
     }}
     ontogglefavorite={() => step.symbol && app.toggleFavorite(step.symbol)}
     onremove={() => {
-      app.removeStep(index);
+      deleteStep(index);
       sheetFor = null;
     }}
     onclose={() => (sheetFor = null)}
