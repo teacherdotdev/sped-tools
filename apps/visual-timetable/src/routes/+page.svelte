@@ -238,42 +238,43 @@
     </nav>
   </div>
 
-  <!-- One column, top to bottom. On a landscape screen more than five steps make two
-       columns, still read top to bottom, so each step stays big enough to see. -->
-  <ol
-    {@attach drag.list}
-    class="steps relative mx-auto grid min-h-0 w-full max-w-3xl flex-1 grid-cols-1 content-start gap-[clamp(0.25rem,1vmin,0.5rem)] overflow-y-auto p-1"
-    class:two-columns={timetable.steps.length > 5}
-    style:--rows={timetable.steps.length}
-    style:--half={Math.ceil(timetable.steps.length / 2)}
-  >
-    {#each shown as step (step.id)}
-      {@const index = timetable.steps.indexOf(step)}
-      {@const lifted = drag.dragId === step.id}
-      <li
-        data-id={step.id}
-        class="grid min-h-0 min-w-0 {lifted
-          ? 'relative z-10 cursor-grabbing'
-          : editing
-            ? 'cursor-grab'
-            : ''}"
-        animate:flip={{ duration: lifted || reduceMotion ? 0 : 200 }}
-      >
-        <StepRow
-          {step}
-          {index}
-          count={timetable.steps.length}
-          {editing}
-          {lifted}
-          lineArt={highContrast}
-          onpick={() => (pickerFor = index)}
-          onedit={() => (sheetFor = index)}
-          ontoggle={() => app.toggleDone(index)}
-          onmove={(by) => app.moveStep(index, by)}
-        />
-      </li>
-    {/each}
-  </ol>
+  <!-- Always one column, top to bottom, never two. A size container, so a step can be
+       measured against the space the list has. -->
+  <div class="@container-size min-h-0 w-full flex-1">
+    <ol
+      {@attach drag.list}
+      class="steps relative mx-auto grid h-full w-full max-w-3xl grid-cols-1 content-start gap-(--gap) overflow-y-auto p-1"
+      style:--rows={timetable.steps.length}
+      style:--fit={timetable.steps.length > 7 ? 6.5 : 7}
+    >
+      {#each shown as step (step.id)}
+        {@const index = timetable.steps.indexOf(step)}
+        {@const lifted = drag.dragId === step.id}
+        <li
+          data-id={step.id}
+          class="grid min-h-0 min-w-0 {lifted
+            ? 'relative z-10 cursor-grabbing'
+            : editing
+              ? 'cursor-grab'
+              : ''}"
+          animate:flip={{ duration: lifted || reduceMotion ? 0 : 200 }}
+        >
+          <StepRow
+            {step}
+            {index}
+            count={timetable.steps.length}
+            {editing}
+            {lifted}
+            lineArt={highContrast}
+            onpick={() => (pickerFor = index)}
+            onedit={() => (sheetFor = index)}
+            ontoggle={() => app.toggleDone(index)}
+            onmove={(by) => app.moveStep(index, by)}
+          />
+        </li>
+      {/each}
+    </ol>
+  </div>
 
   {#if editing}
     <div class="flex w-full shrink-0 justify-center gap-2 px-1">
@@ -455,17 +456,19 @@
 
 <style>
   .steps {
-    /* Each step grows to fill the screen, but no taller than 13rem, and never
-       shorter than a finger's tap (then the list scrolls). */
-    grid-template-rows: repeat(var(--rows), minmax(4.25rem, 13rem));
-  }
-
-  @media screen and (orientation: landscape) {
-    .steps.two-columns {
-      max-width: 72rem;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: repeat(var(--half), minmax(4.25rem, 13rem));
-      grid-auto-flow: column;
-    }
+    /* Each step grows to fill the list, but no taller than 13rem. It is never
+       shorter than a seventh of the list (so the pictures stay big), nor than a
+       finger's tap: past seven steps the list scrolls, the next step peeking out. */
+    --gap: clamp(0.25rem, 1vmin, 0.5rem);
+    grid-template-rows: repeat(
+      var(--rows),
+      minmax(
+        max(
+          4.25rem,
+          calc((100cqh - 0.5rem - (var(--fit) - 1) * var(--gap)) / var(--fit))
+        ),
+        13rem
+      )
+    );
   }
 </style>
