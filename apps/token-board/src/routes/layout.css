@@ -1,0 +1,7 @@
+@import "@sped-tools/shared/theme.css";
+
+@theme {
+  /* Earned-token stars and the completed border around the reinforcer card. */
+  --color-gold: #fbbf24;
+  --color-star-outline: #1f2937;
+}

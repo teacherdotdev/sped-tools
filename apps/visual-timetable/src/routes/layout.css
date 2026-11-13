@@ -1,0 +1,16 @@
+@import "@sped-tools/shared/theme.css";
+
+/* Phones (narrow, or short when turned sideways), e.g. `phone:hidden`. On a phone,
+   printing is in Settings. */
+@custom-variant phone {
+  @media (max-width: 39.99rem), (max-height: 31.99rem) {
+    @slot;
+  }
+}
+
+/* Printing gives the two-sided fold-over sheet (PrintSheet.svelte). Equal margins all
+   round keep the front and back lined up when the page is flipped. */
+@page {
+  size: portrait;
+  margin: 0.5in;
+}
