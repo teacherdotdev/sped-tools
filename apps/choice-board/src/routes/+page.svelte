@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { flip } from "svelte/animate";
   import { resolve } from "$app/paths";
   import {
     BOARD_COLORS,
@@ -11,6 +12,7 @@
   import NameSheet from "@sped-tools/shared/components/NameSheet.svelte";
   import SymbolPicker from "@sped-tools/shared/components/SymbolPicker.svelte";
   import UndoToast from "@sped-tools/shared/components/UndoToast.svelte";
+  import { DragToReorder } from "@sped-tools/shared/dragToReorder.svelte.ts";
   import BoardList from "#lib/components/BoardList.svelte";
   import ChoiceSheet from "#lib/components/ChoiceSheet.svelte";
   import ChoiceTile from "#lib/components/ChoiceTile.svelte";
@@ -44,6 +46,35 @@
   let nameSheet = $state<
     { mode: "new" } | { mode: "copy" | "rename"; board: Board } | null
   >(null);
+
+  /**
+   * Each spot's id for dragging, in board order. A moved picture keeps its id, so
+   * its tile stays put when it's dropped; a new layout starts the ids afresh.
+   */
+  let moved = $state<string[]>([]);
+  const ids = $derived(
+    moved.length === app.shown.length
+      ? moved
+      : app.shown.map((_, index) => String(index)),
+  );
+  /** Edit mode: drag a picture to another spot. */
+  const drag = new DragToReorder({
+    ids: () => ids,
+    enabled: () => editing,
+    onmove: (from, to) => {
+      const next = [...ids];
+      next.splice(to, 0, ...next.splice(from, 1));
+      moved = next;
+      app.moveChoiceTo(from, to);
+    },
+  });
+  /** The spots in the order shown, with where each is on the board. */
+  const spots = $derived(
+    (drag.order ?? ids).map((id) => ({ id, index: ids.indexOf(id) })),
+  );
+  const reduceMotion =
+    typeof matchMedia === "function" &&
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /** A short message with an Undo button, e.g. after deleting a board. */
   let toast = $state<{ message: string; undo: () => void } | null>(null);
@@ -149,6 +180,16 @@
       <span class="truncate">{board.name}</span>
     </button>
 
+    {#if editing}
+      <!-- On a phone the header has no room; the Done button says it all. -->
+      <p
+        class="mx-auto shrink-0 px-2 text-base font-bold tracking-wide uppercase max-md:hidden"
+        role="status"
+      >
+        Edit mode
+      </p>
+    {/if}
+
     <nav class="ml-auto flex items-center gap-2" aria-label="Choice board">
       {#if chosen !== null && !editing}
         <button
@@ -211,30 +252,41 @@
   <!-- The grid fills the screen. A wide layout turns sideways on a portrait screen
        (see the styles below), so each picture stays as big as it can be. -->
   <div
-    class="choices grid min-h-0 flex-1 gap-[clamp(0.5rem,2.5vmin,1.5rem)] p-[clamp(0.25rem,1vmin,0.75rem)]"
+    {@attach drag.list}
+    class="choices relative grid min-h-0 flex-1 gap-[clamp(0.5rem,2.5vmin,1.5rem)] p-[clamp(0.25rem,1vmin,0.75rem)]"
     class:wide={layout.columns > layout.rows}
     style:--columns={layout.columns}
     style:--rows={layout.rows}
     role="group"
     aria-label="Choices"
   >
-    {#each app.shown as symbol, index (index)}
-      {#key chosen === index ? taps : 0}
-        <ChoiceTile
-          {symbol}
-          {index}
-          count={app.shown.length}
-          {editing}
-          setup={app.isEmpty}
-          chosen={chosen === index}
-          dimmed={chosen !== null && chosen !== index}
-          lineArt={highContrast}
-          onchoose={() => choose(index)}
-          onpick={() => (pickerFor = index)}
-          onedit={() => (sheetFor = index)}
-          onmove={(by) => app.moveChoice(index, by)}
-        />
-      {/key}
+    {#each spots as { id, index } (id)}
+      {@const symbol = app.shown[index] ?? null}
+      {@const lifted = drag.dragId === id}
+      <div
+        data-id={id}
+        class="grid min-h-0 min-w-0 {lifted
+          ? 'relative z-10 cursor-grabbing'
+          : editing && symbol
+            ? 'cursor-grab'
+            : ''}"
+        animate:flip={{ duration: lifted || reduceMotion ? 0 : 200 }}
+      >
+        {#key chosen === index ? taps : 0}
+          <ChoiceTile
+            {symbol}
+            {index}
+            {editing}
+            {lifted}
+            chosen={chosen === index}
+            dimmed={chosen !== null && chosen !== index}
+            lineArt={highContrast}
+            onchoose={() => choose(index)}
+            onpick={() => (pickerFor = index)}
+            onedit={() => (sheetFor = index)}
+          />
+        {/key}
+      </div>
     {/each}
   </div>
 

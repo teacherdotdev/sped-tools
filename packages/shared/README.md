@@ -7,20 +7,21 @@ import SymbolPicker from "@sped-tools/shared/components/SymbolPicker.svelte";
 import { symbolKey, type SymbolRef } from "@sped-tools/shared/types.ts";
 ```
 
-| Path                   | What it is                                                                                                            |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `app.ts`               | `configureApp()`: which app is running (names storage, databases, backups)                                            |
-| `types.ts`             | Symbols, photos, skin/hair appearance, language                                                                       |
-| `theme.css`            | Tailwind, colors, fonts, the `hc:` high-contrast variant                                                              |
-| `arasaac/`             | ARASAAC search, recoloring, saved pictograms, attribution                                                             |
-| `symbolRefs.ts`        | Checking symbols read from storage or files, and merging favorites                                                    |
-| `mergeByName.ts`       | Adding saved boards from a backup file: same name replaces, the rest are added                                        |
-| `sounds.ts`            | Chimes made with Web Audio (each app names its own notes)                                                             |
-| `highContrast.ts`      | `applyHighContrast()`: turns on the `hc:` styles for the whole page (every app offers it)                             |
-| `colors/`              | Board background palette (checked for readable text) and WCAG contrast                                                |
-| `uploads/`             | The teacher's photos (IndexedDB), camera, backup .zip, the favorites file, their settings UI                          |
-| `components/settings/` | The settings page frame, its sections, and the More apps cards                                                        |
-| `components/`          | Symbol picker, symbol image, modal, icon, about/privacy shell, brand menu, board color picker, name sheet, undo toast |
+| Path                      | What it is                                                                                                            |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `app.ts`                  | `configureApp()`: which app is running (names storage, databases, backups)                                            |
+| `types.ts`                | Symbols, photos, skin/hair appearance, language                                                                       |
+| `theme.css`               | Tailwind, colors, fonts, the `hc:` high-contrast variant                                                              |
+| `arasaac/`                | ARASAAC search, recoloring, saved pictograms, attribution                                                             |
+| `symbolRefs.ts`           | Checking symbols read from storage or files, and merging favorites                                                    |
+| `mergeByName.ts`          | Adding saved boards from a backup file: same name replaces, the rest are added                                        |
+| `sounds.ts`               | Chimes made with Web Audio (each app names its own notes)                                                             |
+| `dragToReorder.svelte.ts` | `DragToReorder`: drag items of a list or grid into a new order (edit mode)                                            |
+| `highContrast.ts`         | `applyHighContrast()`: turns on the `hc:` styles for the whole page (every app offers it)                             |
+| `colors/`                 | Board background palette (checked for readable text) and WCAG contrast                                                |
+| `uploads/`                | The teacher's photos (IndexedDB), camera, backup .zip, the favorites file, their settings UI                          |
+| `components/settings/`    | The settings page frame, its sections, and the More apps cards                                                        |
+| `components/`             | Symbol picker, symbol image, modal, icon, about/privacy shell, brand menu, board color picker, name sheet, undo toast |
 
 ## Using it in an app
 

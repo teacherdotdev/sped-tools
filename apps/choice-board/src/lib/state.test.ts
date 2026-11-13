@@ -53,16 +53,18 @@ describe("filling a board", () => {
     expect(app.isEmpty).toBe(false);
   });
 
-  it("moves a choice earlier or later in reading order", () => {
+  it("moves a choice to another spot, shifting the ones between", () => {
     const { app } = setup();
     app.setChoice(0, IPAD);
     app.setChoice(1, BUBBLES);
 
-    app.moveChoice(0, 1);
+    app.moveChoiceTo(0, 1);
     expect(labels(app.shown)).toEqual(["bubbles", "iPad", null, null]);
-    app.moveChoice(0, -1); // already first
-    app.moveChoice(3, 1); // already last of the 2 × 2
-    expect(labels(app.shown)).toEqual(["bubbles", "iPad", null, null]);
+    app.moveChoiceTo(0, 3);
+    expect(labels(app.shown)).toEqual(["iPad", null, null, "bubbles"]);
+    app.moveChoiceTo(0, 4); // past the last spot of the 2 × 2
+    app.moveChoiceTo(-1, 0);
+    expect(labels(app.shown)).toEqual(["iPad", null, null, "bubbles"]);
   });
 
   it("changes a word everywhere the symbol is saved", () => {

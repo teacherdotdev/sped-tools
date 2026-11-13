@@ -431,14 +431,19 @@ export class ChoiceBoards implements SymbolLibrary {
     this.#saveFavorites();
   }
 
-  /** Swap a choice with the one before (-1) or after (+1) it, in reading order. */
-  moveChoice(index: number, by: -1 | 1): void {
-    const to = index + by;
+  /** Move a choice to another spot (dragged there); the ones between shift over. */
+  moveChoiceTo(from: number, to: number): void {
     const size = layoutSize(this.current.layout);
-    if (index < 0 || index >= size || to < 0 || to >= size) return;
-    const copy = [...this.current.choices];
-    [copy[index], copy[to]] = [copy[to], copy[index]];
-    this.#setChoices(copy);
+    if (from === to || from < 0 || from >= size || to < 0 || to >= size) {
+      return;
+    }
+    const copy = Array.from(
+      { length: size },
+      (_, i) => this.current.choices[i] ?? null,
+    );
+    const [moved] = copy.splice(from, 1);
+    copy.splice(to, 0, moved ?? null);
+    this.#setChoices([...copy, ...this.current.choices.slice(size)]);
   }
 
   // --- recents & favorites ----------------------------------------------------
