@@ -3,7 +3,8 @@
   Tapping a filled step checks it off: the picture grays out and a round green check
   (the same one First / Then uses) sits in its middle, so the student can still see
   what they've done. In edit mode the step instead shows a delete button, an edit
-  button and a grip, and tapping it opens the step's sheet. Steps are dragged into a
+  button and a grip, and tapping it opens the step's sheet (an empty step still
+  opens the picture search, in or out of edit mode). Steps are dragged into a
   new order by the grip (the shared dragToReorder.svelte.ts on the list), or moved with the up
   and down arrow keys while the grip has focus. There are no on-screen arrows.
 -->
@@ -39,9 +40,9 @@
     lifted?: boolean;
     /** High contrast: pictograms as bright line art (the `hc:` styles do the rest). */
     lineArt?: boolean;
-    /** Choose a picture for an empty step. */
+    /** Choose a picture for an empty step (in edit mode too). */
     onpick: () => void;
-    /** Open the step's sheet (every tap does, in edit mode). */
+    /** Open the step's sheet (a tap on a filled step does, in edit mode). */
     onedit: () => void;
     ontoggle: () => void;
     /** Move the step one place up (-1) or down (+1), from the keyboard. */
@@ -80,7 +81,7 @@
     <button
       type="button"
       class="m-1.5 flex min-w-0 flex-1 items-center justify-center gap-3 rounded-[clamp(0.125rem,0.4vmin,0.25rem)] border-[3px] border-dashed border-slate-300 bg-slate-50 text-slate-500 transition active:scale-[0.99] active:bg-slate-100 hc:border-neutral-400 hc:bg-black hc:text-neutral-300 hc:active:bg-neutral-900"
-      onclick={editing ? onedit : onpick}
+      onclick={onpick}
     >
       <Icon name="plus" class="size-8 shrink-0" />
       <span class="text-lg font-semibold">
