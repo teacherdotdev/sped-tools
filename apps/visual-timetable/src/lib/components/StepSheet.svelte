@@ -72,7 +72,16 @@
             filled={favorite}
             class="size-5 {favorite ? 'text-amber-500' : ''}"
           />
-          {favorite ? "Favorite" : "Add to favorites"}
+          <!-- Both labels share one cell so the button keeps the longer one's
+               width, and the buttons don't re-wrap when it's starred. -->
+          <span class="inline-grid justify-items-center">
+            <span class="col-start-1 row-start-1 {favorite ? '' : 'invisible'}"
+              >Favorite</span
+            >
+            <span class="col-start-1 row-start-1 {favorite ? 'invisible' : ''}"
+              >Add to favorites</span
+            >
+          </span>
         </button>
       {/if}
       <button
