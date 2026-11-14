@@ -17,7 +17,6 @@
     hasState,
     readBackupFile,
     setRestoredFlash,
-    shareableFile,
     takeRestoredFlash,
   } from "./backup.ts";
 
@@ -26,12 +25,8 @@
 
   let exporting = $state(false);
   let exportError = $state<string | null>(null);
-  let ready = $state<{
-    url: string;
-    filename: string;
-    size: number;
-    file: File | null;
-  } | null>(null);
+  /** The file just made, for the "ready" message. */
+  let ready = $state<{ size: number } | null>(null);
 
   let messageEl = $state<HTMLElement>();
 
@@ -62,9 +57,6 @@
       // The page reloaded after a restore; bring the message into view.
       tick().then(() => messageEl?.scrollIntoView({ block: "center" }));
     }
-    return () => {
-      if (ready) URL.revokeObjectURL(ready.url);
-    };
   });
 
   function plural(n: number, word: string) {
@@ -75,33 +67,16 @@
     if (exporting) return;
     exporting = true;
     exportError = null;
-    if (ready) {
-      URL.revokeObjectURL(ready.url);
-      ready = null;
-    }
+    ready = null;
     try {
       const blob = await exportBackup();
       const filename = backupFilename();
-      ready = {
-        url: URL.createObjectURL(blob),
-        filename,
-        size: blob.size,
-        file: shareableFile(blob, filename),
-      };
+      ready = { size: blob.size };
       downloadBlob(blob, filename);
     } catch {
       exportError = "The backup couldn't be made. Please try again.";
     } finally {
       exporting = false;
-    }
-  }
-
-  async function onShare() {
-    if (!ready?.file) return;
-    try {
-      await navigator.share({ files: [ready.file], title: ready.filename });
-    } catch {
-      // Cancelled by the teacher, or sharing failed: the download link is still there.
     }
   }
 
@@ -194,29 +169,12 @@
   {/if}
   {#if ready}
     <div
-      class="mt-3 flex flex-col gap-2 rounded-xl bg-green-50 px-4 py-3 text-green-900 @lg:flex-row @lg:items-center @lg:justify-between"
+      class="mt-3 rounded-xl bg-green-50 px-4 py-3 text-green-900"
+      role="status"
     >
       <p class="text-sm">
-        Backup ready ({formatBytes(ready.size)}). Didn't download?
+        Backup ready ({formatBytes(ready.size)}).
       </p>
-      <div class="flex flex-wrap gap-2">
-        <!-- A blob: URL for the file just made, not a page of the app. -->
-        <!-- eslint-disable svelte/no-navigation-without-resolve -->
-        <a
-          href={ready.url}
-          download={ready.filename}
-          class="inline-flex min-h-11 items-center rounded-full border border-green-600 bg-white px-4 font-semibold text-green-800"
-          >Save file</a
-        >
-        <!-- eslint-enable svelte/no-navigation-without-resolve -->
-        {#if ready.file}
-          <button
-            type="button"
-            class="min-h-11 rounded-full border border-green-600 bg-white px-4 font-semibold text-green-800"
-            onclick={onShare}>Share…</button
-          >
-        {/if}
-      </div>
     </div>
   {/if}
   {#if restoreMessage}
