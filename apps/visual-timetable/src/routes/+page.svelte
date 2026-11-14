@@ -82,15 +82,6 @@
     pickerFor = null;
   }
 
-  function clearChecks() {
-    const before = app.clearChecks();
-    const id = timetable.id;
-    showToast("Checks cleared", () => {
-      app.open(id);
-      app.restoreChecks(before);
-    });
-  }
-
   function addStep() {
     const index = app.addStep();
     if (index !== null) pickerFor = index;
@@ -174,7 +165,7 @@
         <button
           type="button"
           class="{control} gap-1.5 px-3 sm:px-4"
-          onclick={clearChecks}
+          onclick={() => app.clearChecks()}
         >
           <Icon name="undo" class="size-5" />
           <span class="max-sm:sr-only">Clear checks</span>
@@ -303,6 +294,7 @@
       message={toast.message}
       onundo={toast.undo}
       onclose={() => (toast = null)}
+      duration={5600}
     />
   {/key}
 {/if}

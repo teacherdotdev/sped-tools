@@ -1,6 +1,7 @@
 <!--
   A short message with an Undo button at the bottom of the screen, e.g. after deleting
-  a board. It goes away by itself after 8 seconds; `onclose` then clears it.
+  a board. It goes away by itself after `duration` ms (8 seconds unless an app
+  passes another); `onclose` then clears it.
 -->
 <script lang="ts">
   import Icon from "./Icon.svelte";
@@ -9,15 +10,18 @@
     message,
     onundo,
     onclose,
+    duration = 8000,
   }: {
     message: string;
     onundo: () => void;
     onclose: () => void;
+    /** How long it stays on screen, in ms. */
+    duration?: number;
   } = $props();
 
   $effect(() => {
-    void message; // A new message starts the 8 seconds again.
-    const timer = setTimeout(() => onclose(), 8000);
+    void message; // A new message starts the timer again.
+    const timer = setTimeout(() => onclose(), duration);
     return () => clearTimeout(timer);
   });
 </script>

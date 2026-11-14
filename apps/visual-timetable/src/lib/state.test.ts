@@ -64,41 +64,14 @@ describe("checking steps off", () => {
     expect(app.anyDone).toBe(false);
   });
 
-  it("clears every check, and can put them back", () => {
+  it("clears every check", () => {
     const { app } = setup();
     fill(app, [MEETING, CALENDAR, READING]);
     app.toggleDone(0);
     app.toggleDone(1);
 
-    const before = app.clearChecks();
+    app.clearChecks();
     expect(app.anyDone).toBe(false);
-
-    app.restoreChecks(before);
-    expect(app.current.steps.map((s) => s.done)).toEqual([
-      true,
-      true,
-      false,
-      false,
-    ]);
-  });
-
-  it("puts checks back on the same steps after one moves", () => {
-    const { app } = setup();
-    fill(app, [MEETING, CALENDAR, READING]);
-    app.toggleDone(0);
-
-    const before = app.clearChecks();
-    app.moveStepTo(0, 2);
-    app.restoreChecks(before);
-
-    expect(
-      app.current.steps.map((s) => [s.symbol?.label ?? null, s.done]),
-    ).toEqual([
-      [CALENDAR.label, false],
-      [READING.label, false],
-      [MEETING.label, true],
-      [null, false],
-    ]);
   });
 
   it("starts a new picture unchecked", () => {
