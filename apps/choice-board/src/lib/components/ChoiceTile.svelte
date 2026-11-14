@@ -18,6 +18,7 @@
     editing,
     lifted = false,
     chosen,
+    taps = 0,
     dimmed,
     lineArt = false,
     onchoose,
@@ -32,6 +33,8 @@
     lifted?: boolean;
     /** The student's choice: lit up. */
     chosen: boolean;
+    /** Counts every choice, so choosing this picture again replays its light-up. */
+    taps?: number;
     /** Another spot was chosen: this one fades back. */
     dimmed: boolean;
     /** High contrast: pictograms as bright line art (the `hc:` styles do the rest). */
@@ -46,6 +49,21 @@
 
   const label = $derived(symbol?.label ?? "");
   const name = $derived(label || `Choice ${index + 1}`);
+
+  let tile = $state<HTMLDivElement>();
+
+  // Choosing the same picture again replays the light-up. The tile is never rebuilt
+  // for it, so the button keeps focus for students using a switch or keyboard.
+  $effect(() => {
+    void taps;
+    if (!chosen || !tile || typeof tile.getAnimations !== "function") return;
+    for (const animation of tile.getAnimations()) {
+      if ("animationName" in animation) {
+        animation.currentTime = 0;
+        animation.play();
+      }
+    }
+  });
 </script>
 
 {#if !symbol}
@@ -62,6 +80,7 @@
   </button>
 {:else}
   <div
+    bind:this={tile}
     class="tile @container-size relative flex min-h-0 min-w-0 flex-col rounded-[clamp(0.75rem,2.5vmin,1.75rem)] bg-white shadow-sm ring-1 ring-black/10 transition duration-300 hc:bg-black hc:shadow-none hc:ring-2 hc:ring-neutral-400"
     class:chosen
     class:dimmed

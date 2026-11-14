@@ -269,20 +269,19 @@
             : ''}"
         animate:flip={{ duration: lifted || reduceMotion ? 0 : 200 }}
       >
-        {#key chosen === index ? taps : 0}
-          <ChoiceTile
-            {symbol}
-            {index}
-            {editing}
-            {lifted}
-            chosen={chosen === index}
-            dimmed={chosen !== null && chosen !== index}
-            lineArt={highContrast}
-            onchoose={() => choose(index)}
-            onpick={() => (pickerFor = index)}
-            onedit={() => (sheetFor = index)}
-          />
-        {/key}
+        <ChoiceTile
+          {symbol}
+          {index}
+          {editing}
+          {lifted}
+          chosen={chosen === index}
+          {taps}
+          dimmed={chosen !== null && chosen !== index}
+          lineArt={highContrast}
+          onchoose={() => choose(index)}
+          onpick={() => (pickerFor = index)}
+          onedit={() => (sheetFor = index)}
+        />
       </div>
     {/each}
   </div>
@@ -316,6 +315,7 @@
       message={toast.message}
       onundo={toast.undo}
       onclose={() => (toast = null)}
+      duration={5600}
     />
   {/key}
 {/if}
@@ -323,7 +323,7 @@
 {#if pickerFor !== null}
   {@const index = pickerFor}
   <SymbolPicker
-    title="Choose choice {index + 1}"
+    title="Picture for choice {index + 1}"
     library={app}
     language={app.settings.language}
     defaultAppearance={app.settings.appearance}
