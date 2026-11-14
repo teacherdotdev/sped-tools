@@ -9,6 +9,7 @@
     symbol,
     index,
     favorite,
+    lineArt = false,
     onpick,
     onsavelabel,
     ontogglefavorite,
@@ -18,6 +19,8 @@
     symbol: SymbolRef;
     index: number;
     favorite: boolean;
+    /** High contrast: the picture as bright line art, as on the board. */
+    lineArt?: boolean;
     onpick: () => void;
     onsavelabel: (label: string) => void;
     ontogglefavorite: () => void;
@@ -41,7 +44,7 @@
 <Modal title="Choice {index + 1}" size="small" {onclose}>
   <div class="flex flex-col gap-4 overflow-y-auto p-5">
     <div class="mx-auto size-28">
-      <SymbolImage {symbol} size={300} />
+      <SymbolImage {symbol} size={300} {lineArt} />
     </div>
 
     <div class="flex flex-wrap justify-center gap-2">

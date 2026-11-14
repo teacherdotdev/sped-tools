@@ -149,22 +149,6 @@ export function downloadBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** A File for the share sheet, if this browser can share files (iOS 15 Safari can). */
-export function shareableFile(blob: Blob, filename: string): File | null {
-  try {
-    const file = new File([blob], filename, { type: "application/zip" });
-    if (
-      typeof navigator.canShare === "function" &&
-      navigator.canShare({ files: [file] })
-    ) {
-      return file;
-    }
-  } catch {
-    // File constructor or canShare unsupported.
-  }
-  return null;
-}
-
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} bytes`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;

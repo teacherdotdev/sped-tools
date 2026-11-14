@@ -18,6 +18,7 @@ import { symbolKey, type SymbolRef } from "@sped-tools/shared/types.ts";
 | `sounds.ts`               | Chimes made with Web Audio (each app names its own notes)                                                             |
 | `dragToReorder.svelte.ts` | `DragToReorder`: drag items of a list or grid into a new order (edit mode)                                            |
 | `highContrast.ts`         | `applyHighContrast()`: turns on the `hc:` styles for the whole page (every app offers it)                             |
+| `themeColor.ts`           | `setThemeColor()`: the browser toolbar matches the board, and goes back on leaving it                                 |
 | `colors/`                 | Board background palette (checked for readable text) and WCAG contrast                                                |
 | `uploads/`                | The teacher's photos (IndexedDB), camera, backup .zip, the favorites file, their settings UI                          |
 | `components/settings/`    | The settings page frame, its sections, and the More apps cards                                                        |

@@ -5,6 +5,7 @@
     boardColorSwatch,
   } from "@sped-tools/shared/colors/boardColors.ts";
   import BoardColorPicker from "@sped-tools/shared/components/BoardColorPicker.svelte";
+  import { setThemeColor } from "@sped-tools/shared/themeColor.ts";
   import Board from "#lib/components/Board.svelte";
   import BrandMenu from "@sped-tools/shared/components/BrandMenu.svelte";
   import Icon from "@sped-tools/shared/components/Icon.svelte";
@@ -33,11 +34,7 @@
   const paletteRing = `conic-gradient(${ringColors.join(", ")}, ${ringColors[0]})`;
 
   // Match the browser's toolbar (where it has one) to the board.
-  $effect(() => {
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", color.hex);
-  });
+  $effect(() => setThemeColor(color.hex));
 
   // The logo is mostly lime green, so on light boards its disc is nearly white to
   // keep the mark's shape; on dark boards it darkens the board behind it.

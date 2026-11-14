@@ -35,7 +35,7 @@
   const PREVIEW = 6;
 
   const icon =
-    "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 active:bg-slate-200";
+    "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 active:bg-slate-200 disabled:opacity-40 disabled:hover:bg-transparent";
 </script>
 
 <Modal title="Choice boards" {onclose}>
@@ -67,7 +67,11 @@
             <span class="flex items-center gap-1" aria-hidden="true">
               {#each pictures.slice(0, PREVIEW) as symbol, i (i)}
                 <span class="size-8 shrink-0">
-                  <SymbolImage {symbol} size={300} />
+                  <SymbolImage
+                    {symbol}
+                    size={300}
+                    lineArt={app.settings.highContrast}
+                  />
                 </span>
               {/each}
               {#if pictures.length > PREVIEW}

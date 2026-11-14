@@ -6,21 +6,23 @@
     boardColorSwatch,
   } from "@sped-tools/shared/colors/boardColors.ts";
   import BoardColorPicker from "@sped-tools/shared/components/BoardColorPicker.svelte";
+  import { setThemeColor } from "@sped-tools/shared/themeColor.ts";
   import BrandMenu from "@sped-tools/shared/components/BrandMenu.svelte";
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import Modal from "@sped-tools/shared/components/Modal.svelte";
   import NameSheet from "@sped-tools/shared/components/NameSheet.svelte";
   import SymbolPicker from "@sped-tools/shared/components/SymbolPicker.svelte";
   import UndoToast from "@sped-tools/shared/components/UndoToast.svelte";
+  import { DragToReorder } from "@sped-tools/shared/dragToReorder.svelte.ts";
   import PrintInstructions from "#lib/components/PrintInstructions.svelte";
   import PrintSheet from "#lib/components/PrintSheet.svelte";
   import StepRow from "#lib/components/StepRow.svelte";
   import StepSheet from "#lib/components/StepSheet.svelte";
   import TimetableList from "#lib/components/TimetableList.svelte";
-  import { DragToReorder } from "#lib/dragToReorder.svelte.ts";
   import { app } from "#lib/state.svelte.ts";
   import {
     MAX_NAME_LENGTH,
+    MAX_STEPS,
     type SymbolRef,
     type Timetable,
   } from "#lib/types.ts";
@@ -72,11 +74,7 @@
   }
 
   // Match the browser's toolbar (where it has one) to the timetable.
-  $effect(() => {
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", color.hex);
-  });
+  $effect(() => setThemeColor(color.hex));
 
   function pick(ref: SymbolRef) {
     if (pickerFor === null) return;
@@ -99,14 +97,7 @@
   }
 
   function deleteStep(index: number) {
-    const deleted = app.removeStep(index);
-    if (!deleted) return;
-    const id = timetable.id;
-    const name = deleted.step.symbol?.label || `Step ${index + 1}`;
-    showToast(`Deleted “${name}”`, () => {
-      app.open(id);
-      app.restoreStep(deleted);
-    });
+    app.removeStep(index);
   }
 
   function deleteTimetable(t: Timetable) {
@@ -298,7 +289,7 @@
         onclick={addStep}
       >
         <Icon name="plus" class="size-5" />
-        {app.canAddStep ? "Add a step" : "10 steps is the most"}
+        {app.canAddStep ? "Add a step" : `${MAX_STEPS} steps is the most`}
       </button>
     </div>
   {/if}
@@ -343,6 +334,7 @@
     {step}
     {index}
     favorite={step.symbol ? app.isFavorite(step.symbol) : false}
+    lineArt={highContrast}
     canRemove={app.canRemoveStep}
     onpick={() => {
       // Read `index` before clearing `sheetFor`: an {@const} follows its source.

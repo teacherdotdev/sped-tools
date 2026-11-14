@@ -82,6 +82,25 @@ describe("checking steps off", () => {
     ]);
   });
 
+  it("puts checks back on the same steps after one moves", () => {
+    const { app } = setup();
+    fill(app, [MEETING, CALENDAR, READING]);
+    app.toggleDone(0);
+
+    const before = app.clearChecks();
+    app.moveStepTo(0, 2);
+    app.restoreChecks(before);
+
+    expect(
+      app.current.steps.map((s) => [s.symbol?.label ?? null, s.done]),
+    ).toEqual([
+      [CALENDAR.label, false],
+      [READING.label, false],
+      [MEETING.label, true],
+      [null, false],
+    ]);
+  });
+
   it("starts a new picture unchecked", () => {
     const { app } = setup();
     fill(app, [MEETING]);
@@ -178,27 +197,8 @@ describe("changing the steps", () => {
 
     while (app.canRemoveStep) app.removeStep(0);
     expect(app.current.steps).toHaveLength(1);
-    expect(app.removeStep(0)).toBeNull();
+    expect(app.removeStep(0)).toBe(false);
     expect(app.current.steps).toHaveLength(1);
-  });
-
-  it("puts a deleted step back where it was, checked or not", () => {
-    const { app } = setup();
-    fill(app, [MEETING, CALENDAR, READING]);
-    app.toggleDone(1);
-
-    const deleted = app.removeStep(1);
-    expect(labels(app.current)).toEqual(["meeting", "reading", null]);
-
-    app.restoreStep(deleted!);
-    app.restoreStep(deleted!); // a second Undo does nothing
-    expect(labels(app.current)).toEqual([
-      "meeting",
-      "calendar",
-      "reading",
-      null,
-    ]);
-    expect(app.current.steps[1].done).toBe(true);
   });
 
   it("changes the word under a picture, in recents too", () => {

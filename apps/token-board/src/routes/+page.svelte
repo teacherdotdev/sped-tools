@@ -6,6 +6,7 @@
     whiteNeedsOutline,
   } from "@sped-tools/shared/colors/boardColors.ts";
   import BoardColorPicker from "@sped-tools/shared/components/BoardColorPicker.svelte";
+  import { setThemeColor } from "@sped-tools/shared/themeColor.ts";
   import BrandMenu from "@sped-tools/shared/components/BrandMenu.svelte";
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import Modal from "@sped-tools/shared/components/Modal.svelte";
@@ -27,11 +28,7 @@
   const paletteRing = `conic-gradient(${ringColors.join(", ")}, ${ringColors[0]})`;
 
   // Match the browser's toolbar (where it has one) to the board.
-  $effect(() => {
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", color.hex);
-  });
+  $effect(() => setThemeColor(color.hex));
   /** Tokens per row: up to 5 side by side, then a second row (top row filled first). */
   const perRow = $derived(Math.min(app.board.earned.length, 5));
   /**
