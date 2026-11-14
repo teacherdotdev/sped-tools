@@ -99,14 +99,7 @@
   }
 
   function deleteStep(index: number) {
-    const deleted = app.removeStep(index);
-    if (!deleted) return;
-    const id = timetable.id;
-    const name = deleted.step.symbol?.label || `Step ${index + 1}`;
-    showToast(`Deleted “${name}”`, () => {
-      app.open(id);
-      app.restoreStep(deleted);
-    });
+    app.removeStep(index);
   }
 
   function deleteTimetable(t: Timetable) {
