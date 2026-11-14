@@ -10,6 +10,7 @@
     index,
     favorite,
     canRemove,
+    lineArt = false,
     onpick,
     onsavelabel,
     ontogglefavorite,
@@ -20,6 +21,8 @@
     index: number;
     favorite: boolean;
     canRemove: boolean;
+    /** High contrast: the picture as bright line art, as on the timetable. */
+    lineArt?: boolean;
     onpick: () => void;
     onsavelabel: (label: string) => void;
     ontogglefavorite: () => void;
@@ -44,7 +47,7 @@
   <div class="flex flex-col gap-4 overflow-y-auto p-5">
     {#if step.symbol}
       <div class="mx-auto size-28">
-        <SymbolImage symbol={step.symbol} size={300} />
+        <SymbolImage symbol={step.symbol} size={300} {lineArt} />
       </div>
     {/if}
 

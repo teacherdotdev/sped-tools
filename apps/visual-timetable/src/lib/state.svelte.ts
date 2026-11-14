@@ -468,21 +468,26 @@ export class Timetables implements SymbolLibrary {
     );
   }
 
-  /** Uncheck every step, ready to use the timetable again. Returns the old checks. */
-  clearChecks(): boolean[] {
-    const before = this.current.steps.map((step) => step.done);
+  /**
+   * Uncheck every step, ready to use the timetable again. Returns the ids of the
+   * steps that were checked, so "Undo" still finds them after a step moves.
+   */
+  clearChecks(): string[] {
+    const before = this.current.steps
+      .filter((step) => step.done)
+      .map((step) => step.id);
     this.#setSteps(
       this.current.steps.map((step) => ({ ...step, done: false })),
     );
     return before;
   }
 
-  /** Put back the checks `clearChecks` removed (for "Undo"). */
-  restoreChecks(done: readonly boolean[]): void {
+  /** Put back the checks `clearChecks` removed (for "Undo"), by step id. */
+  restoreChecks(doneIds: readonly string[]): void {
     this.#setSteps(
-      this.current.steps.map((step, i) => ({
+      this.current.steps.map((step) => ({
         ...step,
-        done: step.symbol !== null && done[i] === true,
+        done: step.done || (step.symbol !== null && doneIds.includes(step.id)),
       })),
     );
   }

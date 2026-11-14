@@ -4,7 +4,7 @@
   (the same one First / Then uses) sits in its middle, so the student can still see
   what they've done. In edit mode the step instead shows a delete button, an edit
   button and a grip, and tapping it opens the step's sheet. Steps are dragged into a
-  new order by the grip (dragToReorder.svelte.ts on the list), or moved with the up
+  new order by the grip (the shared dragToReorder.svelte.ts on the list), or moved with the up
   and down arrow keys while the grip has focus. There are no on-screen arrows.
 -->
 <script lang="ts">
