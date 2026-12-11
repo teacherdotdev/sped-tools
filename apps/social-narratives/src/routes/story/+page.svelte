@@ -109,6 +109,14 @@
             />
           </label>
         {/key}
+        <a
+          href="{resolve('/read')}?id={encodeURIComponent(story.id)}&from=story"
+          class="{toolButton} shrink-0 border-2 border-slate-300 text-slate-700 hover:bg-slate-50"
+        >
+          <Icon name="book" class="size-5" />
+          <span class="hidden sm:inline">Read</span>
+          <span class="sr-only sm:hidden">Read</span>
+        </a>
         <ExportButton
           {story}
           class="{toolButton} shrink-0 bg-accent text-white active:bg-accent-dark disabled:opacity-60"

@@ -154,7 +154,15 @@
                 </span>
               </span>
             </a>
-            <div class="flex items-center justify-end gap-1 px-2 pb-2">
+            <div class="flex items-center gap-1 px-2 pb-2">
+              <a
+                href="{resolve('/read')}?id={encodeURIComponent(story.id)}"
+                class="mr-auto inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-semibold text-accent hover:bg-accent/10"
+                aria-label="Read {title}"
+              >
+                <Icon name="book" class="size-5" />
+                Read
+              </a>
               <ExportButton {story} compact class={icon} />
               <button
                 type="button"
