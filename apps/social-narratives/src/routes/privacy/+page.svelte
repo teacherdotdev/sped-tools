@@ -44,6 +44,12 @@
       own copy.
     </p>
     <p>
+      “Back up everything” in Settings saves one .zip with every story as its
+      own PDF, plus your favorites and all your photos. Keep it somewhere
+      private, since it holds those photos. Opening it in another browser brings
+      everything back there; nothing is sent anywhere along the way.
+    </p>
+    <p>
       When you search for a symbol, the words you type are sent to
       <a class={link} href="https://arasaac.org" target="_blank" rel="noopener"
         >ARASAAC</a

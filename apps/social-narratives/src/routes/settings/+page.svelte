@@ -2,6 +2,9 @@
   import SettingsPage from "@sped-tools/shared/components/settings/SettingsPage.svelte";
   import SettingsSection from "@sped-tools/shared/components/settings/SettingsSection.svelte";
   import HighContrastSetting from "@sped-tools/shared/components/HighContrastSetting.svelte";
+  import FavoritesFilePanel from "@sped-tools/shared/uploads/FavoritesFilePanel.svelte";
+  import UploadPicker from "@sped-tools/shared/uploads/UploadPicker.svelte";
+  import AccountBackupPanel from "#lib/components/AccountBackupPanel.svelte";
   import { app } from "#lib/state.svelte.ts";
   import type { Paper } from "#lib/types.ts";
 
@@ -16,7 +19,10 @@
 
 <SettingsPage
   backLabel="Back to stories"
-  sections={[{ id: "display", label: "Display" }]}
+  sections={[
+    { id: "display", label: "Display" },
+    { id: "backup", label: "Photos & backup" },
+  ]}
 >
   <SettingsSection
     id="display"
@@ -61,5 +67,28 @@
         {/each}
       </div>
     </div>
+  </SettingsSection>
+  <SettingsSection
+    id="backup"
+    title="Photos &amp; backup"
+    description="Everything is saved only in this browser, so keep a backup."
+  >
+    <div class="flex flex-col gap-3 py-4">
+      <div>
+        <h3 class="font-semibold">Your photos</h3>
+        <p class="text-sm text-slate-600">
+          Photos you add here, or in the picture picker, can go on any page.
+        </p>
+      </div>
+      <UploadPicker
+        onselect={() => {}}
+        onforget={(id) => app.forgetUpload(id)}
+      />
+    </div>
+    <AccountBackupPanel />
+    <FavoritesFilePanel
+      favorites={app.favorites}
+      onadd={(refs) => app.addFavorites(refs)}
+    />
   </SettingsSection>
 </SettingsPage>

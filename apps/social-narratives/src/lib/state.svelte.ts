@@ -279,6 +279,30 @@ export class Stories implements SymbolLibrary {
     if (isTextSize(size)) this.#patch(id, { textSize: size });
   }
 
+  /** How many of `stories` are already in the Story List (by id). */
+  alreadyHere(stories: readonly Story[]): number {
+    return stories.filter((story) => this.has(story.id)).length;
+  }
+
+  /**
+   * Add every Story from an Account Backup, with one choice for those already here.
+   * Stops quietly when the list is full.
+   */
+  addStories(
+    stories: readonly Story[],
+    choice: "replace" | "keep-both",
+  ): { added: number; replaced: number } {
+    let added = 0;
+    let replaced = 0;
+    for (const story of stories) {
+      const here = this.has(story.id);
+      if (!this.addStory(story, choice)) continue;
+      if (here && choice === "replace") replaced++;
+      else added++;
+    }
+    return { added, replaced };
+  }
+
   /** Add a separate copy of a Story, titled as a copy. Returns its id. */
   duplicateStory(id: string): string | null {
     const story = this.find(id);

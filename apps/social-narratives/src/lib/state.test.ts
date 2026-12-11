@@ -460,3 +460,54 @@ describe("Reorder and duplicate", () => {
     expect(app.stories).toHaveLength(2);
   });
 });
+
+describe("adding a backup's Stories", () => {
+  function withTwo() {
+    const ctx = setup();
+    const a = ctx.app.create("Hospital")!;
+    const b = ctx.app.create("Field trip")!;
+    const backup = [
+      {
+        ...JSON.parse(JSON.stringify(ctx.app.find(a)!)),
+        title: "Hospital (new)",
+      },
+      { ...JSON.parse(JSON.stringify(ctx.app.find(b)!)) },
+      {
+        ...JSON.parse(JSON.stringify(ctx.app.find(b)!)),
+        id: "elsewhere",
+        title: "Dentist",
+      },
+    ];
+    return { ...ctx, a, b, backup };
+  }
+
+  it("counts the Stories that are already here", () => {
+    const { app, backup } = withTwo();
+    expect(app.alreadyHere(backup)).toBe(2);
+  });
+
+  it("replaces the ones already here and adds the rest", () => {
+    const { app, a, backup } = withTwo();
+    expect(app.addStories(backup, "replace")).toEqual({
+      added: 1,
+      replaced: 2,
+    });
+    expect(app.stories).toHaveLength(3);
+    expect(app.find(a)!.title).toBe("Hospital (new)");
+  });
+
+  it("keeps both, adding copies of the ones already here", () => {
+    const { app, backup } = withTwo();
+    expect(app.addStories(backup, "keep-both")).toEqual({
+      added: 3,
+      replaced: 0,
+    });
+    expect(app.sorted.map((s) => s.title).sort()).toEqual([
+      "Dentist",
+      "Field trip",
+      "Field trip (copy)",
+      "Hospital",
+      "Hospital (new) (copy)",
+    ]);
+  });
+});
