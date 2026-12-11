@@ -6,6 +6,7 @@
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import UndoToast from "@sped-tools/shared/components/UndoToast.svelte";
   import { appName } from "@sped-tools/shared/app.ts";
+  import ExportButton from "#lib/components/ExportButton.svelte";
   import PageView from "#lib/components/PageView.svelte";
   import { drawingFor, useFont } from "#lib/page/drawings.svelte.ts";
   import { app, type DeletedStory } from "#lib/state.svelte.ts";
@@ -122,6 +123,7 @@
               </span>
             </a>
             <div class="flex items-center justify-end gap-1 px-2 pb-2">
+              <ExportButton {story} compact class={icon} />
               <button
                 type="button"
                 class={icon}

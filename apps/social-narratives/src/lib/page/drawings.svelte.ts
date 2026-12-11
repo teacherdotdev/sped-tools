@@ -14,8 +14,12 @@ export const font = $state<{ loaded: LoadedFont | null; failed: boolean }>({
 export function useFont(): void {
   if (font.loaded || typeof window === "undefined") return;
   loadFont().then(
-    (loaded) => (font.loaded = loaded),
-    () => (font.failed = true),
+    (loaded) => {
+      font.loaded = loaded;
+    },
+    () => {
+      font.failed = true;
+    },
   );
 }
 

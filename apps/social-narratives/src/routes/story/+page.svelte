@@ -11,6 +11,7 @@
   import UndoToast from "@sped-tools/shared/components/UndoToast.svelte";
   import { appName } from "@sped-tools/shared/app.ts";
   import { untrack } from "svelte";
+  import ExportButton from "#lib/components/ExportButton.svelte";
   import PageEditor from "#lib/components/PageEditor.svelte";
   import PageStrip from "#lib/components/PageStrip.svelte";
   import { drawingFor, font, useFont } from "#lib/page/drawings.svelte.ts";
@@ -104,6 +105,10 @@
             />
           </label>
         {/key}
+        <ExportButton
+          {story}
+          class="{toolButton} shrink-0 bg-accent text-white active:bg-accent-dark disabled:opacity-60"
+        />
       </div>
     </header>
 
