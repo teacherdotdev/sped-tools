@@ -1,0 +1,185 @@
+<!--
+  The Builder: one Story, edited a Page at a time. The current Page sits large in the
+  middle, every Page is a thumbnail at the side, and the Page's controls are beside
+  it. Every change is saved as it's made. The Story's id comes in the address
+  (`/story?id=…`), so the Builder can be reloaded or bookmarked.
+-->
+<script lang="ts">
+  import { resolve } from "$app/paths";
+  import { page as route } from "$app/state";
+  import Icon from "@sped-tools/shared/components/Icon.svelte";
+  import UndoToast from "@sped-tools/shared/components/UndoToast.svelte";
+  import { appName } from "@sped-tools/shared/app.ts";
+  import { untrack } from "svelte";
+  import PageEditor from "#lib/components/PageEditor.svelte";
+  import PageStrip from "#lib/components/PageStrip.svelte";
+  import { drawingFor, font, useFont } from "#lib/page/drawings.svelte.ts";
+  import { app, type DeletedPage } from "#lib/state.svelte.ts";
+  import { displayTitle, UNTITLED } from "#lib/story.ts";
+  import { MAX_TITLE_LENGTH } from "#lib/types.ts";
+
+  useFont();
+
+  const storyId = $derived(route.url.searchParams.get("id") ?? "");
+  const story = $derived(app.find(storyId));
+
+  let chosenPageId = $state("");
+  /** The Page on show: the one chosen, or the first. */
+  const current = $derived(
+    story?.pages.find((p) => p.id === chosenPageId) ?? story?.pages[0],
+  );
+  const currentIndex = $derived(
+    story && current ? story.pages.indexOf(current) : -1,
+  );
+  const drawing = $derived(
+    story && current ? drawingFor(current, story) : null,
+  );
+
+  let deletedPage = $state<DeletedPage | null>(null);
+
+  function addPage() {
+    if (!story) return;
+    const id = app.addPage(story.id, currentIndex);
+    if (id) chosenPageId = id;
+  }
+
+  function deletePage() {
+    if (!story || !current) return;
+    const index = currentIndex;
+    deletedPage = app.removePage(story.id, current.id);
+    const pages = app.find(story.id)?.pages ?? [];
+    chosenPageId = pages[Math.min(index, pages.length - 1)]?.id ?? "";
+  }
+
+  const toolButton =
+    "inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-semibold";
+</script>
+
+<svelte:head>
+  <title>{story ? displayTitle(story) : "Story"} · {appName()}</title>
+</svelte:head>
+
+{#if !story}
+  <main
+    class="flex min-h-screen-safe flex-col items-center justify-center gap-4 bg-board-bg p-6 text-center"
+  >
+    <h1 class="text-2xl font-bold">This story isn't here</h1>
+    <p class="max-w-md text-slate-600">
+      It may have been deleted, or saved in another browser or on another
+      device.
+    </p>
+    <a
+      href={resolve("/")}
+      class="{toolButton} bg-accent text-white active:bg-accent-dark"
+      >Back to stories</a
+    >
+  </main>
+{:else}
+  <div
+    class="flex h-screen-safe flex-col bg-board-bg text-slate-800 print:hidden"
+  >
+    <header class="border-b border-slate-200 bg-white">
+      <div class="flex items-center gap-2 px-2 py-2 sm:px-4">
+        <a
+          href={resolve("/")}
+          class="{toolButton} shrink-0 pr-4 pl-2 text-slate-600 hover:bg-slate-100"
+        >
+          <Icon name="back" class="size-6" />
+          <span class="max-sm:sr-only">Stories</span>
+        </a>
+        {#key story.id}
+          <label class="min-w-0 flex-1">
+            <span class="sr-only">Story title</span>
+            <!-- Filled once per Story, then left to the Adult: tidying it on every
+                 key would eat the space they just typed. -->
+            <input
+              type="text"
+              value={untrack(() => story.title)}
+              maxlength={MAX_TITLE_LENGTH}
+              placeholder={UNTITLED}
+              autocomplete="off"
+              class="min-h-11 w-full rounded-lg border-2 border-transparent px-2 text-xl font-bold placeholder:text-slate-400 hover:border-slate-200 focus:border-accent focus:outline-none"
+              oninput={(event) =>
+                app.setTitle(story.id, event.currentTarget.value)}
+            />
+          </label>
+        {/key}
+      </div>
+    </header>
+
+    <div
+      class="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[11rem_minmax(0,1fr)_16rem] lg:grid-rows-1"
+    >
+      <div
+        class="border-b border-slate-200 bg-slate-100 lg:border-r lg:border-b-0"
+      >
+        <PageStrip
+          {story}
+          currentId={current?.id ?? ""}
+          canAdd={app.canAddPage(story.id)}
+          onshow={(id) => (chosenPageId = id)}
+          onadd={addPage}
+        />
+      </div>
+
+      <main
+        class="flex min-h-0 flex-col items-center gap-4 overflow-y-auto p-4 sm:p-6 lg:justify-center"
+      >
+        <h2 class="sr-only">
+          Page {currentIndex + 1} of {story.pages.length}
+        </h2>
+        <div class="w-full max-w-4xl">
+          {#if current && drawing}
+            {#key current.id}
+              <PageEditor
+                page={current}
+                number={currentIndex + 1}
+                {drawing}
+                ontext={(text) => app.setText(story.id, current.id, text)}
+              />
+            {/key}
+          {:else if font.failed}
+            <p class="rounded-lg bg-white p-6 text-center text-slate-700">
+              The page couldn't be drawn because its font didn't load. Check the
+              internet connection and reload.
+            </p>
+          {:else}
+            <div class="aspect-[792/612] w-full rounded-lg bg-white"></div>
+          {/if}
+        </div>
+      </main>
+
+      <aside
+        aria-label="This page"
+        class="flex flex-col gap-4 border-t border-slate-200 bg-white p-4 lg:border-t-0 lg:border-l"
+      >
+        <h2 class="font-bold">
+          Page {currentIndex + 1}
+          <span class="font-normal text-slate-500">
+            of {story.pages.length}</span
+          >
+        </h2>
+        <button
+          type="button"
+          class="{toolButton} self-start border-2 border-slate-300 text-slate-700 hover:bg-slate-50"
+          onclick={deletePage}
+        >
+          <Icon name="trash" class="size-5" />
+          Delete page
+        </button>
+      </aside>
+    </div>
+  </div>
+
+  {#if deletedPage}
+    {@const deleted = deletedPage}
+    <UndoToast
+      message="Page {deleted.index + 1} deleted"
+      onundo={() => {
+        app.restorePage(deleted);
+        chosenPageId = deleted.page.id;
+      }}
+      onclose={() => (deletedPage = null)}
+    />
+  {/if}
+{/if}

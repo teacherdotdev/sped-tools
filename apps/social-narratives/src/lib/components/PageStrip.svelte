@@ -1,0 +1,73 @@
+<!--
+  Thumbnails of every Page in the Builder, in order: click one to show it. Down the
+  side on a wide screen, across the top on a narrower one. Ends with "Add page".
+-->
+<script lang="ts">
+  import Icon from "@sped-tools/shared/components/Icon.svelte";
+  import { drawingFor } from "#lib/page/drawings.svelte.ts";
+  import type { Story } from "#lib/types.ts";
+  import PageView from "./PageView.svelte";
+
+  let {
+    story,
+    currentId,
+    canAdd,
+    onshow,
+    onadd,
+  }: {
+    story: Story;
+    currentId: string;
+    canAdd: boolean;
+    onshow: (pageId: string) => void;
+    onadd: () => void;
+  } = $props();
+</script>
+
+<nav aria-label="Pages" class="min-h-0 min-w-0">
+  <ol
+    class="flex gap-3 overflow-x-auto p-3 lg:h-full lg:flex-col lg:overflow-x-visible lg:overflow-y-auto"
+  >
+    {#each story.pages as page, i (page.id)}
+      {@const drawing = drawingFor(page, story)}
+      {@const current = page.id === currentId}
+      <li class="w-32 shrink-0 lg:w-full">
+        <button
+          type="button"
+          class="flex w-full items-start gap-2 rounded-lg p-1 text-left {current
+            ? 'bg-pink-100'
+            : 'hover:bg-slate-200/60'}"
+          aria-current={current ? "page" : undefined}
+          aria-label="Page {i + 1}{page.text ? `: ${page.text}` : ''}"
+          onclick={() => onshow(page.id)}
+        >
+          <span
+            class="w-5 shrink-0 pt-0.5 text-right text-sm font-semibold text-slate-600"
+            aria-hidden="true">{i + 1}</span
+          >
+          <span
+            class="block min-w-0 flex-1 overflow-hidden rounded ring-1 {current
+              ? 'ring-2 ring-accent'
+              : 'ring-black/15'}"
+          >
+            {#if drawing}
+              <PageView {drawing} />
+            {:else}
+              <span class="block aspect-[792/612] bg-white"></span>
+            {/if}
+          </span>
+        </button>
+      </li>
+    {/each}
+    <li class="w-32 shrink-0 lg:w-full">
+      <button
+        type="button"
+        class="flex aspect-[792/612] w-full flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-slate-300 pl-7 font-semibold text-slate-600 hover:border-accent hover:text-accent-dark disabled:opacity-40 lg:aspect-auto lg:min-h-16 lg:flex-row"
+        disabled={!canAdd}
+        onclick={onadd}
+      >
+        <Icon name="plus" class="size-5" />
+        Add page
+      </button>
+    </li>
+  </ol>
+</nav>

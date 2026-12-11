@@ -1,11 +1,41 @@
 <!-- The Story List: every Story saved in this browser, the latest first. -->
 <script lang="ts">
+  import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import BrandMenu from "@sped-tools/shared/components/BrandMenu.svelte";
   import Icon from "@sped-tools/shared/components/Icon.svelte";
+  import UndoToast from "@sped-tools/shared/components/UndoToast.svelte";
   import { appName } from "@sped-tools/shared/app.ts";
-  import { app } from "#lib/state.svelte.ts";
+  import PageView from "#lib/components/PageView.svelte";
+  import { drawingFor, useFont } from "#lib/page/drawings.svelte.ts";
+  import { app, type DeletedStory } from "#lib/state.svelte.ts";
   import { displayTitle } from "#lib/story.ts";
+  import type { Story } from "#lib/types.ts";
+
+  useFont();
+
+  let deleted = $state<DeletedStory | null>(null);
+
+  function newStory() {
+    const id = app.create();
+    // The path does go through resolve(); the rule can't see past the query string.
+    // eslint-disable-next-line svelte/no-navigation-without-resolve
+    if (id) goto(`${resolve("/story")}?id=${encodeURIComponent(id)}`);
+  }
+
+  function remove(story: Story) {
+    deleted = app.remove(story.id);
+  }
+
+  const when = new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+  });
+
+  const primary =
+    "inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-accent px-5 font-semibold text-white active:bg-accent-dark disabled:opacity-40";
+  const icon =
+    "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 active:bg-slate-200";
 </script>
 
 <svelte:head>
@@ -14,12 +44,12 @@
 
 <div class="min-h-screen-safe bg-board-bg text-slate-800">
   <header class="border-b border-slate-200 bg-white">
-    <div class="mx-auto flex max-w-5xl items-center gap-2 px-2 py-2 sm:px-4">
+    <div class="mx-auto flex max-w-6xl items-center gap-2 px-2 py-2 sm:px-4">
       <BrandMenu buttonClass="hover:bg-slate-100" />
       <h1 class="text-xl font-bold">{appName()}</h1>
       <a
         href={resolve("/settings")}
-        class="ml-auto inline-flex size-11 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"
+        class="{icon} ml-auto"
         aria-label="Settings"
         title="Settings"
       >
@@ -28,9 +58,18 @@
     </div>
   </header>
 
-  <main class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6">
+  <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-2xl font-bold">Your stories</h2>
+      <button
+        type="button"
+        class={primary}
+        disabled={!app.canAddStory}
+        onclick={newStory}
+      >
+        <Icon name="plus" class="size-5" />
+        New story
+      </button>
     </div>
 
     {#if app.stories.length === 0}
@@ -42,19 +81,69 @@
           A story is a few pages of pictures and words that show someone what's
           going to happen, how they might feel and what they can do.
         </p>
+        <button type="button" class="{primary} mt-2" onclick={newStory}>
+          <Icon name="plus" class="size-5" />
+          Start your first story
+        </button>
       </section>
     {:else}
-      <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {#each app.sorted as story (story.id)}
-          <li class="rounded-2xl bg-white p-4 shadow-sm">
-            <span class="text-lg font-bold">{displayTitle(story)}</span>
-            <span class="block text-sm text-slate-600">
-              {story.pages.length}
-              {story.pages.length === 1 ? "page" : "pages"}
-            </span>
+          {@const drawing = drawingFor(story.pages[0], story)}
+          {@const title = displayTitle(story)}
+          <li
+            class="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-900/5"
+          >
+            <a
+              href="{resolve('/story')}?id={encodeURIComponent(story.id)}"
+              class="group flex flex-col gap-3 p-3 pb-1"
+            >
+              <span
+                class="block overflow-hidden rounded-lg ring-1 ring-black/10 transition group-hover:ring-2 group-hover:ring-accent"
+              >
+                {#if drawing}
+                  <PageView {drawing} />
+                {:else}
+                  <span class="block aspect-[792/612] bg-white"></span>
+                {/if}
+              </span>
+              <span class="flex flex-col px-1">
+                <span
+                  class="truncate text-lg font-bold {story.title
+                    ? ''
+                    : 'text-slate-500'}">{title}</span
+                >
+                <span class="text-sm text-slate-600">
+                  {story.pages.length}
+                  {story.pages.length === 1 ? "page" : "pages"} · changed {when.format(
+                    story.updatedAt,
+                  )}
+                </span>
+              </span>
+            </a>
+            <div class="flex items-center justify-end gap-1 px-2 pb-2">
+              <button
+                type="button"
+                class={icon}
+                aria-label="Delete {title}"
+                title="Delete"
+                onclick={() => remove(story)}
+              >
+                <Icon name="trash" class="size-5" />
+              </button>
+            </div>
           </li>
         {/each}
       </ul>
     {/if}
   </main>
 </div>
+
+{#if deleted}
+  {@const story = deleted}
+  <UndoToast
+    message="“{displayTitle(story.story)}” deleted"
+    onundo={() => app.restore(story)}
+    onclose={() => (deleted = null)}
+  />
+{/if}

@@ -1,0 +1,238 @@
+// Where everything on a Page goes, worked out once for the screen and the Story PDF
+// alike (docs/adr/0001 and 0002). Every number is in PDF points, measured from the
+// Page's top-left corner; the screen draws the same numbers in an SVG viewBox.
+//
+// Only this file decides layout. The screen and the PDF only draw what it says.
+import {
+  BOARD_TEXT_COLORS,
+  boardColorSwatch,
+} from "@sped-tools/shared/colors/boardColors.ts";
+import type { FontMetrics } from "./font.ts";
+import type {
+  BoardColor,
+  Page,
+  Paper,
+  PictureSize,
+  Story,
+  TextSize,
+} from "#lib/types.ts";
+
+/** Landscape paper sizes, in points (72 to the inch). */
+export const PAPER_SIZES: Record<Paper, { width: number; height: number }> = {
+  letter: { width: 792, height: 612 },
+  a4: { width: 841.89, height: 595.28 },
+};
+
+/** The largest the Text is drawn at, for each Text Size. */
+export const TEXT_SIZE_POINTS: Record<TextSize, number> = {
+  small: 24,
+  medium: 32,
+  large: 44,
+  xlarge: 60,
+};
+
+/** Below this, a Page's Text is getting hard to read, so the Builder says so. */
+export const READABLE_TEXT_SIZE = 24;
+/** Text never shrinks below this; the Text length limit keeps it within the Page. */
+export const MIN_TEXT_SIZE = 8;
+/** Space between lines, as a multiple of the font size. */
+export const LINE_HEIGHT = 1.25;
+
+const MARGIN = 36;
+const GAP = 24;
+
+/** How much of the Page the Pictures get, for each Picture Size. */
+const PICTURE_SHARE: Record<PictureSize, number> = {
+  small: 0.4,
+  medium: 0.55,
+  large: 0.68,
+};
+
+/** The page and line colors in high contrast. */
+export const HIGH_CONTRAST = { background: "#000000", text: "#ffffff" };
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface TextLine {
+  /** Empty for a blank line the Adult typed. */
+  text: string;
+  /** Where the middle of the line goes, across. */
+  center: number;
+  /** Where the line sits, down. */
+  baseline: number;
+}
+
+export interface PageDrawing {
+  width: number;
+  height: number;
+  background: string;
+  textColor: string;
+  /** Where the Pictures go, or `null` in "text only". */
+  pictureArea: Box | null;
+  textBox: Box;
+  text: {
+    /** Font size, in points. */
+    size: number;
+    lines: TextLine[];
+    /** Shrunk below `READABLE_TEXT_SIZE` to fit. */
+    crowded: boolean;
+  };
+}
+
+export interface DrawOptions {
+  paper: Paper;
+  highContrast: boolean;
+  font: FontMetrics;
+}
+
+/** The color behind a Page: its own, or else the Story's. */
+export function pageColor(
+  page: Pick<Page, "background">,
+  story: Pick<Story, "background">,
+): BoardColor {
+  return page.background ?? story.background;
+}
+
+export function drawPage(
+  page: Page,
+  story: Pick<Story, "textSize" | "background">,
+  { paper, highContrast, font }: DrawOptions,
+): PageDrawing {
+  const { width, height } = PAPER_SIZES[paper];
+  const inner: Box = {
+    x: MARGIN,
+    y: MARGIN,
+    w: width - 2 * MARGIN,
+    h: height - 2 * MARGIN,
+  };
+  const { pictureArea, textBox } = splitPage(inner, page);
+  const swatch = boardColorSwatch(pageColor(page, story));
+
+  return {
+    width,
+    height,
+    background: highContrast ? HIGH_CONTRAST.background : swatch.hex,
+    textColor: highContrast
+      ? HIGH_CONTRAST.text
+      : BOARD_TEXT_COLORS[swatch.text],
+    pictureArea,
+    textBox,
+    text: fitText(page.text, textBox, TEXT_SIZE_POINTS[story.textSize], font),
+  };
+}
+
+/** Share the Page between Pictures and Text, by Layout and Picture Size. */
+function splitPage(
+  inner: Box,
+  page: Pick<Page, "layout" | "pictureSize">,
+): { pictureArea: Box | null; textBox: Box } {
+  const share = PICTURE_SHARE[page.pictureSize];
+  if (page.layout === "above") {
+    const h = (inner.h - GAP) * share;
+    return {
+      pictureArea: { ...inner, h },
+      textBox: { ...inner, y: inner.y + h + GAP, h: inner.h - h - GAP },
+    };
+  }
+  if (page.layout === "beside") {
+    const w = (inner.w - GAP) * share;
+    return {
+      pictureArea: { ...inner, w },
+      textBox: { ...inner, x: inner.x + w + GAP, w: inner.w - w - GAP },
+    };
+  }
+  return { pictureArea: null, textBox: inner };
+}
+
+/** The largest size, up to `max`, at which `text` fits in `box`, and its lines. */
+function fitText(
+  text: string,
+  box: Box,
+  max: number,
+  font: FontMetrics,
+): PageDrawing["text"] {
+  if (text.trim() === "") return { size: max, lines: [], crowded: false };
+  const fits = (size: number) => {
+    const lines = wrap(text, box.w / size, font);
+    return lines.length * LINE_HEIGHT * size <= box.h ? lines : null;
+  };
+
+  // Whole points, largest first, by halving the range.
+  let size = max;
+  let lines = fits(max);
+  if (!lines) {
+    let low = MIN_TEXT_SIZE;
+    let high = max - 1;
+    size = MIN_TEXT_SIZE;
+    lines = wrap(text, box.w / MIN_TEXT_SIZE, font);
+    while (low <= high) {
+      const middle = Math.floor((low + high) / 2);
+      const fitted = fits(middle);
+      if (fitted) {
+        size = middle;
+        lines = fitted;
+        low = middle + 1;
+      } else high = middle - 1;
+    }
+  }
+
+  // The block of lines sits in the middle of the box, each line centered.
+  const lineHeight = LINE_HEIGHT * size;
+  const top = box.y + (box.h - lines.length * lineHeight) / 2;
+  // Inside each line, the letters sit in the middle of its height.
+  const glyphs = (font.ascent + font.descent) * size;
+  const firstBaseline = top + (lineHeight - glyphs) / 2 + font.ascent * size;
+  return {
+    size,
+    lines: lines.map((line, i) => ({
+      text: line,
+      center: box.x + box.w / 2,
+      baseline: firstBaseline + i * lineHeight,
+    })),
+    crowded: size < READABLE_TEXT_SIZE,
+  };
+}
+
+/**
+ * Break text into lines no wider than `width` (at a font size of 1), keeping the
+ * Adult's own line breaks. A word too long for a line is broken across lines.
+ */
+export function wrap(text: string, width: number, font: FontMetrics): string[] {
+  const space = font.width(" ");
+  const lines: string[] = [];
+  for (const paragraph of text.trim().split("\n")) {
+    let line = "";
+    let lineWidth = 0;
+    for (const word of paragraph.split(" ").filter(Boolean)) {
+      const wordWidth = font.width(word);
+      if (line && lineWidth + space + wordWidth <= width) {
+        line += ` ${word}`;
+        lineWidth += space + wordWidth;
+        continue;
+      }
+      if (line) lines.push(line);
+      if (wordWidth <= width) {
+        line = word;
+        lineWidth = wordWidth;
+        continue;
+      }
+      // Too long for any line: as many letters as fit, then the rest.
+      let rest = word;
+      while (font.width(rest) > width && rest.length > 1) {
+        let cut = rest.length - 1;
+        while (cut > 1 && font.width(rest.slice(0, cut)) > width) cut--;
+        lines.push(rest.slice(0, cut));
+        rest = rest.slice(cut);
+      }
+      line = rest;
+      lineWidth = font.width(rest);
+    }
+    lines.push(line);
+  }
+  return lines;
+}
