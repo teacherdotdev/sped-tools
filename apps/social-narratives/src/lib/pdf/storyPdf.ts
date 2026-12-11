@@ -14,13 +14,19 @@ import {
   PDFString,
   rgb,
   type PDFFont,
+  type PDFImage,
   type PDFPage,
 } from "pdf-lib";
 import { APP_NAMES } from "@sped-tools/shared/app.ts";
 import type { LoadedFont } from "#lib/page/font.ts";
-import { drawPage, type PageDrawing } from "#lib/page/geometry.ts";
+import { containIn, drawPage, type PageDrawing } from "#lib/page/geometry.ts";
 import { defaultId, displayTitle, toStory, UNTITLED } from "#lib/story.ts";
-import type { Paper, Story } from "#lib/types.ts";
+import {
+  symbolKey,
+  type Paper,
+  type Story,
+  type SymbolRef,
+} from "#lib/types.ts";
 
 const APP_NAME = APP_NAMES["social-narratives"];
 
@@ -36,23 +42,55 @@ interface Envelope {
   format: string;
   version: number;
   story: unknown;
+  /** The Adult's photos the Story uses, so they come back on another device. */
+  photos?: { id: string; name: string; type: string; data: string }[];
+}
+
+/** A picture's file, ready to draw. */
+export interface PictureFile {
+  bytes: Uint8Array;
+  type: "png" | "jpg";
+}
+
+/** One of the Adult's photos, as carried inside a Story PDF. */
+export interface CarriedPhoto {
+  id: string;
+  name: string;
+  /** e.g. "image/jpeg". */
+  type: string;
+  bytes: Uint8Array;
 }
 
 export type ReadProblem =
   "not-pdf" | "not-story" | "data-lost" | "newer-version" | "damaged";
 
 export type ReadResult =
-  { ok: true; story: Story } | { ok: false; problem: ReadProblem };
+  | { ok: true; story: Story; photos: CarriedPhoto[] }
+  | { ok: false; problem: ReadProblem };
 
 export interface PdfOptions {
   paper: Paper;
   highContrast: boolean;
   font: LoadedFont;
+  /** The file to draw for a Picture, or `null` if it can't be found (it's left out). */
+  picture?: (ref: SymbolRef) => Promise<PictureFile | null>;
+  /** The Adult's photos the Story uses, to carry inside it. */
+  photos?: CarriedPhoto[];
 }
+
+/** Required wherever ARASAAC symbols appear (CC BY-NC-SA). */
+export const ARASAAC_CREDIT =
+  "Pictographic symbols: property of the Government of Aragón, created by Sergio Palao for ARASAAC (arasaac.org), CC BY-NC-SA.";
 
 export async function writeStoryPdf(
   story: Story,
-  { paper, highContrast, font }: PdfOptions,
+  {
+    paper,
+    highContrast,
+    font,
+    picture = async () => null,
+    photos = [],
+  }: PdfOptions,
   /** Only tests change this, to make a PDF from a "newer" app. */
   { version = FORMAT_VERSION }: { version?: number } = {},
 ): Promise<Uint8Array> {
@@ -68,16 +106,53 @@ export async function writeStoryPdf(
   pdf.setProducer(APP_NAME);
   pdf.setLanguage("en");
 
-  for (const page of story.pages) {
+  // Each picture is embedded once, however many Pages show it.
+  const images = new Map<string, Promise<PDFImage | null>>();
+  const image = (ref: SymbolRef) => {
+    const key = symbolKey(ref);
+    if (!images.has(key))
+      images.set(
+        key,
+        picture(ref)
+          .then((file) =>
+            !file
+              ? null
+              : file.type === "png"
+                ? pdf.embedPng(file.bytes)
+                : pdf.embedJpg(file.bytes),
+          )
+          .catch(() => null),
+      );
+    return images.get(key)!;
+  };
+
+  const usesSymbols = story.pages.some((p) =>
+    p.pictures.some((ref) => ref.kind === "arasaac"),
+  );
+  for (const [i, page] of story.pages.entries()) {
     const drawing = drawPage(page, story, {
       paper,
       highContrast,
       font: font.metrics,
     });
-    drawSheet(pdf.addPage([drawing.width, drawing.height]), drawing, embedded);
+    const sheet = pdf.addPage([drawing.width, drawing.height]);
+    const pictures = await Promise.all(page.pictures.map(image));
+    drawSheet(sheet, drawing, embedded, pictures);
+    if (usesSymbols && i === story.pages.length - 1)
+      drawCredit(sheet, drawing, embedded);
   }
 
-  const envelope: Envelope = { format: FORMAT, version, story };
+  const envelope: Envelope = {
+    format: FORMAT,
+    version,
+    story,
+    photos: photos.map((photo) => ({
+      id: photo.id,
+      name: photo.name,
+      type: photo.type,
+      data: toBase64(photo.bytes),
+    })),
+  };
   await pdf.attach(
     new TextEncoder().encode(JSON.stringify(envelope)),
     ATTACHMENT_NAME,
@@ -120,7 +195,42 @@ export async function readStoryPdf(bytes: Uint8Array): Promise<ReadResult> {
     return { ok: false, problem: "newer-version" };
 
   const story = toStory(envelope.story, defaultId, Date.now());
-  return story ? { ok: true, story } : { ok: false, problem: "damaged" };
+  if (!story) return { ok: false, problem: "damaged" };
+  return { ok: true, story, photos: readPhotos(envelope.photos) };
+}
+
+/** The photos carried in a Story PDF; any that are damaged are left out. */
+function readPhotos(value: unknown): CarriedPhoto[] {
+  if (!Array.isArray(value)) return [];
+  const photos: CarriedPhoto[] = [];
+  for (const item of value) {
+    if (typeof item !== "object" || item === null) continue;
+    const { id, name, type, data } = item as Record<string, unknown>;
+    if (typeof id !== "string" || !id || typeof data !== "string") continue;
+    if (typeof type !== "string" || !/^image\/(png|jpeg)$/.test(type)) continue;
+    try {
+      photos.push({
+        id,
+        name: typeof name === "string" ? name : "",
+        type,
+        bytes: fromBase64(data),
+      });
+    } catch {
+      // Not base64: leave this photo out.
+    }
+  }
+  return photos;
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+function fromBase64(text: string): Uint8Array {
+  return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 }
 
 /** The bytes of a file attached to the PDF, or null if there's none. */
@@ -165,7 +275,12 @@ function findInNameTree(
 }
 
 /** One Page, drawn from its geometry (top-left points) on a bottom-left PDF page. */
-function drawSheet(sheet: PDFPage, drawing: PageDrawing, font: PDFFont): void {
+function drawSheet(
+  sheet: PDFPage,
+  drawing: PageDrawing,
+  font: PDFFont,
+  pictures: (PDFImage | null)[],
+): void {
   const { width, height, text } = drawing;
   sheet.drawRectangle({
     x: 0,
@@ -173,6 +288,17 @@ function drawSheet(sheet: PDFPage, drawing: PageDrawing, font: PDFFont): void {
     width,
     height,
     color: hex(drawing.background),
+  });
+  drawing.pictures.forEach((box, i) => {
+    const image = pictures[i];
+    if (!image) return;
+    const fit = containIn(box, image.width, image.height);
+    sheet.drawImage(image, {
+      x: fit.x,
+      y: height - fit.y - fit.h,
+      width: fit.w,
+      height: fit.h,
+    });
   });
   for (const line of text.lines) {
     if (!line.text) continue;
@@ -185,6 +311,20 @@ function drawSheet(sheet: PDFPage, drawing: PageDrawing, font: PDFFont): void {
       color: hex(drawing.textColor),
     });
   }
+}
+
+/** The ARASAAC credit, small, along the bottom edge of the last sheet. */
+function drawCredit(sheet: PDFPage, drawing: PageDrawing, font: PDFFont) {
+  const size = 7;
+  const width = font.widthOfTextAtSize(ARASAAC_CREDIT, size);
+  sheet.drawText(ARASAAC_CREDIT, {
+    x: (drawing.width - width) / 2,
+    y: 14,
+    size,
+    font,
+    color: hex(drawing.textColor),
+    opacity: 0.7,
+  });
 }
 
 function hex(color: string) {

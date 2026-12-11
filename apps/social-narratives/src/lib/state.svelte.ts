@@ -9,6 +9,11 @@ import {
   isSkinTone,
 } from "@sped-tools/shared/arasaac/appearance.ts";
 import {
+  mergeFavorites,
+  toSymbolList,
+  toSymbolRef,
+} from "@sped-tools/shared/symbolRefs.ts";
+import {
   blankPage,
   blankStory,
   cleanText,
@@ -22,6 +27,8 @@ import {
   DEFAULT_APPEARANCE,
   LANGUAGES,
   MAX_PAGES,
+  MAX_PICTURES,
+  MAX_RECENTS,
   MAX_STORIES,
   PAPERS,
   STORAGE_KEYS,
@@ -31,6 +38,9 @@ import {
   type Paper,
   type Settings,
   type Story,
+  type SymbolLibrary,
+  type SymbolRef,
+  symbolKey,
 } from "#lib/types.ts";
 
 /** The part of `window.localStorage` the app uses. */
@@ -92,7 +102,7 @@ function save(storage: KeyValueStorage | null, key: string, value: unknown) {
   }
 }
 
-export class Stories {
+export class Stories implements SymbolLibrary {
   readonly #storage: KeyValueStorage | null;
   readonly #newId: () => string;
   readonly #now: () => number;
@@ -104,6 +114,12 @@ export class Stories {
     highContrast: false,
     paper: "letter",
   });
+  recents = $state<SymbolRef[]>([]);
+  favorites = $state<SymbolRef[]>([]);
+
+  // Rebuilt whenever favorites change, never mutated, so a plain Set is enough.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  #favoriteKeys = $derived(new Set(this.favorites.map(symbolKey)));
 
   /** Every Story, the one changed most recently first. */
   sorted: Story[] = $derived(
@@ -119,6 +135,12 @@ export class Stories {
     );
     this.settings = load(storage, STORAGE_KEYS.settings, (v) =>
       this.#toSettings(v),
+    );
+    this.recents = load(storage, STORAGE_KEYS.recents, (v) =>
+      toSymbolList(v, MAX_RECENTS),
+    );
+    this.favorites = load(storage, STORAGE_KEYS.favorites, (v) =>
+      toSymbolList(v),
     );
   }
 
@@ -288,6 +310,112 @@ export class Stories {
     this.#patchPage(storyId, pageId, { text: cleanText(text) });
   }
 
+  /**
+   * Put a Picture in slot `index` of a Page (past the last one adds it at the end)
+   * and remember it in recents. A Page holds at most `MAX_PICTURES`.
+   */
+  setPicture(
+    storyId: string,
+    pageId: string,
+    index: number,
+    ref: SymbolRef,
+  ): void {
+    const page = this.#findPage(storyId, pageId);
+    const symbol = toSymbolRef($state.snapshot(ref));
+    if (!page || !symbol || index < 0) return;
+    const pictures = [...page.pictures];
+    if (index < pictures.length) pictures[index] = symbol;
+    else if (pictures.length < MAX_PICTURES) pictures.push(symbol);
+    else return;
+    this.#patchPage(storyId, pageId, { pictures });
+    this.addRecent(symbol);
+  }
+
+  removePicture(storyId: string, pageId: string, index: number): void {
+    const page = this.#findPage(storyId, pageId);
+    if (!page || index < 0 || index >= page.pictures.length) return;
+    this.#patchPage(storyId, pageId, {
+      pictures: page.pictures.filter((_, i) => i !== index),
+    });
+  }
+
+  // --- recents & favorites ----------------------------------------------------
+
+  addRecent(ref: SymbolRef): void {
+    const key = symbolKey(ref);
+    this.recents = [
+      { ...ref },
+      ...this.recents.filter((item) => symbolKey(item) !== key),
+    ].slice(0, MAX_RECENTS);
+    this.#save(STORAGE_KEYS.recents, this.recents);
+  }
+
+  clearRecents(): void {
+    this.recents = [];
+    this.#save(STORAGE_KEYS.recents, this.recents);
+  }
+
+  isFavorite(ref: SymbolRef): boolean {
+    return this.#favoriteKeys.has(symbolKey(ref));
+  }
+
+  toggleFavorite(ref: SymbolRef): void {
+    const key = symbolKey(ref);
+    this.favorites = this.isFavorite(ref)
+      ? this.favorites.filter((item) => symbolKey(item) !== key)
+      : [{ ...ref }, ...this.favorites];
+    this.#save(STORAGE_KEYS.favorites, this.favorites);
+  }
+
+  /** Add favorites from another app's file; returns how many were new. */
+  addFavorites(refs: readonly SymbolRef[]): number {
+    const merged = mergeFavorites(this.favorites, toSymbolList(refs));
+    if (merged.added > 0) {
+      this.favorites = merged.favorites;
+      this.#save(STORAGE_KEYS.favorites, this.favorites);
+    }
+    return merged.added;
+  }
+
+  /** A photo was deleted: take it off every Page and out of recents/favorites. */
+  forgetUpload(id: string): void {
+    const key = symbolKey({ kind: "upload", id, label: "" });
+    const keep = (item: SymbolRef) => symbolKey(item) !== key;
+    const uses = (story: Story) =>
+      story.pages.some((p) => !p.pictures.every(keep));
+    if (this.stories.some(uses)) {
+      this.stories = this.stories.map((story) =>
+        uses(story)
+          ? {
+              ...story,
+              pages: story.pages.map((p) => ({
+                ...p,
+                pictures: p.pictures.filter(keep),
+              })),
+            }
+          : story,
+      );
+      this.#saveStories();
+    }
+    if (!this.recents.every(keep)) {
+      this.recents = this.recents.filter(keep);
+      this.#save(STORAGE_KEYS.recents, this.recents);
+    }
+    if (!this.favorites.every(keep)) {
+      this.favorites = this.favorites.filter(keep);
+      this.#save(STORAGE_KEYS.favorites, this.favorites);
+    }
+  }
+
+  /** Every symbol in use anywhere (Pages, recents, favorites). */
+  get symbolsInUse(): SymbolRef[] {
+    return [
+      ...this.stories.flatMap((s) => s.pages.flatMap((p) => p.pictures)),
+      ...this.recents,
+      ...this.favorites,
+    ];
+  }
+
   // --- settings ----------------------------------------------------------------
 
   setLanguage(language: Language): void {
@@ -318,6 +446,10 @@ export class Stories {
     this.#saveStories();
   }
 
+  #findPage(storyId: string, pageId: string): Page | undefined {
+    return this.find(storyId)?.pages.find((p) => p.id === pageId);
+  }
+
   #patchPage(
     storyId: string,
     pageId: string,
@@ -339,7 +471,11 @@ export class Stories {
   }
 
   #saveStories(): void {
-    save(this.#storage, STORAGE_KEYS.stories, $state.snapshot(this.stories));
+    this.#save(STORAGE_KEYS.stories, this.stories);
+  }
+
+  #save(key: string, value: unknown): void {
+    save(this.#storage, key, $state.snapshot(value));
   }
 }
 

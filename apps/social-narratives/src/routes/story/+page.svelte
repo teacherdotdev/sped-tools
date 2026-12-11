@@ -8,11 +8,13 @@
   import { resolve } from "$app/paths";
   import { page as route } from "$app/state";
   import Icon from "@sped-tools/shared/components/Icon.svelte";
+  import SymbolPicker from "@sped-tools/shared/components/SymbolPicker.svelte";
   import UndoToast from "@sped-tools/shared/components/UndoToast.svelte";
   import { appName } from "@sped-tools/shared/app.ts";
   import { untrack } from "svelte";
   import ExportButton from "#lib/components/ExportButton.svelte";
   import PageEditor from "#lib/components/PageEditor.svelte";
+  import PagePanel from "#lib/components/PagePanel.svelte";
   import PageStrip from "#lib/components/PageStrip.svelte";
   import { drawingFor, font, useFont } from "#lib/page/drawings.svelte.ts";
   import { app, type DeletedPage } from "#lib/state.svelte.ts";
@@ -37,6 +39,8 @@
   );
 
   let deletedPage = $state<DeletedPage | null>(null);
+  /** The Picture slot being chosen for, while the picker is open. */
+  let picking = $state<number | null>(null);
 
   function addPage() {
     if (!story) return;
@@ -140,7 +144,9 @@
                 page={current}
                 number={currentIndex + 1}
                 {drawing}
+                lineArt={app.settings.highContrast}
                 ontext={(text) => app.setText(story.id, current.id, text)}
+                onpicture={(index) => (picking = index)}
               />
             {/key}
           {:else if font.failed}
@@ -156,25 +162,46 @@
 
       <aside
         aria-label="This page"
-        class="flex flex-col gap-4 border-t border-slate-200 bg-white p-4 lg:border-t-0 lg:border-l"
+        class="overflow-y-auto border-t border-slate-200 bg-white p-4 lg:border-t-0 lg:border-l"
       >
-        <h2 class="font-bold">
-          Page {currentIndex + 1}
-          <span class="font-normal text-slate-500">
-            of {story.pages.length}</span
-          >
-        </h2>
-        <button
-          type="button"
-          class="{toolButton} self-start border-2 border-slate-300 text-slate-700 hover:bg-slate-50"
-          onclick={deletePage}
-        >
-          <Icon name="trash" class="size-5" />
-          Delete page
-        </button>
+        {#if current}
+          <PagePanel
+            {story}
+            page={current}
+            number={currentIndex + 1}
+            onpicture={(index) => (picking = index)}
+            ondelete={deletePage}
+          />
+        {/if}
       </aside>
     </div>
   </div>
+
+  {#if picking !== null && current}
+    {@const slot = picking}
+    {@const page = current}
+    <SymbolPicker
+      title={slot < page.pictures.length
+        ? `Change picture ${slot + 1}`
+        : "Choose a picture"}
+      library={app}
+      language={app.settings.language}
+      defaultAppearance={app.settings.appearance}
+      lineArt={app.settings.highContrast}
+      clearLabel="Remove picture"
+      onselect={(ref) => {
+        app.setPicture(story.id, page.id, slot, ref);
+        picking = null;
+      }}
+      onclear={slot < page.pictures.length
+        ? () => {
+            app.removePicture(story.id, page.id, slot);
+            picking = null;
+          }
+        : undefined}
+      onclose={() => (picking = null)}
+    />
+  {/if}
 
   {#if deletedPage}
     {@const deleted = deletedPage}

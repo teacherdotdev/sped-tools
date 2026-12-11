@@ -5,6 +5,7 @@
 <script lang="ts">
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import { drawingFor } from "#lib/page/drawings.svelte.ts";
+  import { app } from "#lib/state.svelte.ts";
   import type { Story } from "#lib/types.ts";
   import PageView from "./PageView.svelte";
 
@@ -50,7 +51,12 @@
               : 'ring-black/15'}"
           >
             {#if drawing}
-              <PageView {drawing} />
+              <PageView
+                {drawing}
+                pictures={page.pictures}
+                lineArt={app.settings.highContrast}
+                small
+              />
             {:else}
               <span class="block aspect-[792/612] bg-white"></span>
             {/if}

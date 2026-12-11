@@ -130,7 +130,12 @@
                 class="block overflow-hidden rounded-lg ring-1 ring-black/10 transition group-hover:ring-2 group-hover:ring-accent"
               >
                 {#if drawing}
-                  <PageView {drawing} />
+                  <PageView
+                    {drawing}
+                    pictures={story.pages[0].pictures}
+                    lineArt={app.settings.highContrast}
+                    small
+                  />
                 {:else}
                   <span class="block aspect-[792/612] bg-white"></span>
                 {/if}

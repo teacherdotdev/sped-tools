@@ -6,6 +6,7 @@ import {
   PAPER_SIZES,
   READABLE_TEXT_SIZE,
   TEXT_SIZE_POINTS,
+  containIn,
   drawPage,
   type PageDrawing,
 } from "./geometry.ts";
@@ -166,5 +167,82 @@ describe("Layouts", () => {
     expect(drawing.textBox.h).toBeGreaterThan(
       draw({ layout: "above" }).textBox.h,
     );
+  });
+});
+
+describe("Pictures", () => {
+  const symbol = (id: number) => ({
+    kind: "arasaac" as const,
+    id,
+    label: `s${id}`,
+  });
+  const pictures = (n: number) =>
+    Array.from({ length: n }, (_, i) => symbol(i + 1));
+
+  it("gives one Picture the whole picture area", () => {
+    const drawing = draw({ layout: "above", pictures: pictures(1) });
+    expect(drawing.pictures).toEqual([drawing.pictureArea]);
+  });
+
+  it("puts two or three Pictures in a row above the text", () => {
+    for (const n of [2, 3]) {
+      const { pictures: boxes, pictureArea } = draw({
+        layout: "above",
+        pictures: pictures(n),
+      });
+      expect(boxes).toHaveLength(n);
+      expect(new Set(boxes.map((b) => b.y)).size).toBe(1);
+      expect(boxes.every((b) => inside(b, pictureArea!))).toBe(true);
+    }
+  });
+
+  it("puts four Pictures two by two", () => {
+    const { pictures: boxes, pictureArea } = draw({
+      layout: "above",
+      pictures: pictures(4),
+    });
+    expect(new Set(boxes.map((b) => b.y)).size).toBe(2);
+    expect(new Set(boxes.map((b) => b.x)).size).toBe(2);
+    expect(boxes.every((b) => inside(b, pictureArea!))).toBe(true);
+  });
+
+  it("stacks two Pictures beside the text", () => {
+    const { pictures: boxes } = draw({
+      layout: "beside",
+      pictures: pictures(2),
+    });
+    expect(new Set(boxes.map((b) => b.x)).size).toBe(1);
+    expect(boxes[0].y).toBeLessThan(boxes[1].y);
+  });
+
+  it("never overlaps two Pictures", () => {
+    for (const layout of ["above", "beside"] as const) {
+      for (const n of [2, 3, 4]) {
+        const { pictures: boxes } = draw({ layout, pictures: pictures(n) });
+        for (let i = 0; i < n; i++)
+          for (let j = i + 1; j < n; j++) {
+            const [a, b] = [boxes[i], boxes[j]];
+            const apart =
+              a.x + a.w <= b.x ||
+              b.x + b.w <= a.x ||
+              a.y + a.h <= b.y ||
+              b.y + b.h <= a.y;
+            expect(apart).toBe(true);
+          }
+      }
+    }
+  });
+
+  it("draws no Pictures in 'text only', but keeps them on the Page", () => {
+    const drawing = draw({ layout: "text", pictures: pictures(2) });
+    expect(drawing.pictures).toEqual([]);
+  });
+});
+
+describe("fitting a picture in its box", () => {
+  it("shows the whole picture, as large as fits, in the middle", () => {
+    const box = { x: 0, y: 0, w: 200, h: 100 };
+    expect(containIn(box, 100, 100)).toEqual({ x: 50, y: 0, w: 100, h: 100 });
+    expect(containIn(box, 400, 100)).toEqual({ x: 0, y: 25, w: 200, h: 50 });
   });
 });

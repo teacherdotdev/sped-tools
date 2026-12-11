@@ -50,6 +50,8 @@ const PICTURE_SHARE: Record<PictureSize, number> = {
 
 /** The page and line colors in high contrast. */
 export const HIGH_CONTRAST = { background: "#000000", text: "#ffffff" };
+/** Symbols' lines in high contrast (theme.css's `--color-hc-bright`). */
+export const HIGH_CONTRAST_LINES = "#fde047";
 
 export interface Box {
   x: number;
@@ -74,6 +76,8 @@ export interface PageDrawing {
   textColor: string;
   /** Where the Pictures go, or `null` in "text only". */
   pictureArea: Box | null;
+  /** One box per Picture, in order; each Picture is shown whole inside its box. */
+  pictures: Box[];
   textBox: Box;
   text: {
     /** Font size, in points. */
@@ -121,6 +125,7 @@ export function drawPage(
       ? HIGH_CONTRAST.text
       : BOARD_TEXT_COLORS[swatch.text],
     pictureArea,
+    pictures: pictureArea ? arrange(pictureArea, page) : [],
     textBox,
     text: fitText(page.text, textBox, TEXT_SIZE_POINTS[story.textSize], font),
   };
@@ -147,6 +152,38 @@ function splitPage(
     };
   }
   return { pictureArea: null, textBox: inner };
+}
+
+/**
+ * Boxes for a Page's Pictures in its picture area: one fills it; above the text, two
+ * or three share a row; beside the text, two stack; otherwise two by two (three
+ * leave the last box of the grid empty).
+ */
+function arrange(area: Box, page: Pick<Page, "layout" | "pictures">): Box[] {
+  const count = page.pictures.length;
+  if (count === 0) return [];
+  let columns: number;
+  if (count === 1) columns = 1;
+  else if (page.layout === "above") columns = count === 4 ? 2 : count;
+  else columns = count === 2 ? 1 : 2;
+  const rows = Math.ceil(count / columns);
+  const gap = GAP / 2;
+  const w = (area.w - gap * (columns - 1)) / columns;
+  const h = (area.h - gap * (rows - 1)) / rows;
+  return page.pictures.map((_, i) => ({
+    x: area.x + (i % columns) * (w + gap),
+    y: area.y + Math.floor(i / columns) * (h + gap),
+    w,
+    h,
+  }));
+}
+
+/** A picture `width` × `height`, as large as fits in `box`, in its middle. */
+export function containIn(box: Box, width: number, height: number): Box {
+  const scale = Math.min(box.w / width, box.h / height);
+  const w = width * scale;
+  const h = height * scale;
+  return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h };
 }
 
 /** The largest size, up to `max`, at which `text` fits in `box`, and its lines. */

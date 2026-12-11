@@ -48,8 +48,14 @@
       ]);
       const result = await readStoryPdf(new Uint8Array(bytes));
       if (!result.ok) problem = PROBLEMS[result.problem];
-      else if (app.has(result.story.id)) twin = result.story;
-      else add(result.story, "keep-both");
+      else {
+        // The Story's photos join this browser's photo library first, so its
+        // Pictures show as soon as it's added.
+        const { keepPhotos } = await import("#lib/pdf/pictureFiles.ts");
+        await keepPhotos(result.photos);
+        if (app.has(result.story.id)) twin = result.story;
+        else add(result.story, "keep-both");
+      }
     } catch (error) {
       console.error(error);
       problem = PROBLEMS.unreadable;

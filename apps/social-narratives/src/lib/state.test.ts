@@ -229,3 +229,78 @@ describe("adding a Story from a Story PDF", () => {
     expect(app.has("somewhere-else")).toBe(false);
   });
 });
+
+describe("Pictures on a Page", () => {
+  const HOSPITAL = { kind: "arasaac" as const, id: 101, label: "hospital" };
+  const NURSE = { kind: "arasaac" as const, id: 102, label: "nurse" };
+  const MOM = { kind: "upload" as const, id: "photo-mom", label: "Mom" };
+
+  function withPage() {
+    const ctx = setup();
+    const id = ctx.app.create()!;
+    const page = ctx.app.find(id)!.pages[0].id;
+    const pictures = () =>
+      ctx.app.find(id)!.pages[0].pictures.map((p) => p.label);
+    return { ...ctx, id, page, pictures };
+  }
+
+  it("puts a Picture in a slot and remembers it in recents", () => {
+    const { app, id, page, pictures } = withPage();
+    app.setPicture(id, page, 0, HOSPITAL);
+    expect(pictures()).toEqual(["hospital"]);
+    expect(app.recents.map((r) => r.label)).toEqual(["hospital"]);
+  });
+
+  it("changes a Picture, and adds one past the end", () => {
+    const { app, id, page, pictures } = withPage();
+    app.setPicture(id, page, 0, HOSPITAL);
+    app.setPicture(id, page, 5, NURSE);
+    expect(pictures()).toEqual(["hospital", "nurse"]);
+    app.setPicture(id, page, 0, MOM);
+    expect(pictures()).toEqual(["Mom", "nurse"]);
+  });
+
+  it("holds at most four Pictures", () => {
+    const { app, id, page, pictures } = withPage();
+    for (let i = 0; i < 6; i++)
+      app.setPicture(id, page, i, { kind: "arasaac", id: i, label: `p${i}` });
+    expect(pictures()).toEqual(["p0", "p1", "p2", "p3"]);
+  });
+
+  it("removes a Picture, closing the gap", () => {
+    const { app, id, page, pictures } = withPage();
+    app.setPicture(id, page, 0, HOSPITAL);
+    app.setPicture(id, page, 1, NURSE);
+    app.removePicture(id, page, 0);
+    expect(pictures()).toEqual(["nurse"]);
+  });
+
+  it("stars and unstars favorites", () => {
+    const { app } = withPage();
+    app.toggleFavorite(HOSPITAL);
+    expect(app.isFavorite(HOSPITAL)).toBe(true);
+    app.toggleFavorite(HOSPITAL);
+    expect(app.favorites).toEqual([]);
+  });
+
+  it("takes a deleted photo off every Page and out of recents and favorites", () => {
+    const { app, id, page, pictures } = withPage();
+    app.setPicture(id, page, 0, MOM);
+    app.setPicture(id, page, 1, NURSE);
+    app.toggleFavorite(MOM);
+    app.forgetUpload("photo-mom");
+    expect(pictures()).toEqual(["nurse"]);
+    expect(app.favorites).toEqual([]);
+    expect(app.recents.map((r) => r.label)).toEqual(["nurse"]);
+  });
+
+  it("keeps Pictures, recents and favorites after a reload", () => {
+    const { app, id, page, reload } = withPage();
+    app.setPicture(id, page, 0, MOM);
+    app.toggleFavorite(NURSE);
+    const again = reload();
+    expect(again.find(id)!.pages[0].pictures).toEqual([MOM]);
+    expect(again.favorites).toEqual([NURSE]);
+    expect(again.recents).toEqual([MOM]);
+  });
+});

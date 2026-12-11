@@ -160,7 +160,7 @@ describe("opening a Story PDF again", () => {
 
   it("gives back the very Story that was saved", async () => {
     const result = await readStoryPdf(await bytes());
-    expect(result).toEqual({ ok: true, story });
+    expect(result).toEqual({ ok: true, story, photos: [] });
   });
 
   it("keeps the Story's own colors in a PDF saved in high contrast", async () => {
@@ -214,5 +214,87 @@ describe("opening a Story PDF again", () => {
     });
     const result = await readStoryPdf(await pdf.save());
     expect(result).toEqual({ ok: false, problem: "damaged" });
+  });
+});
+
+describe("Pictures in a Story PDF", () => {
+  const PNG = Uint8Array.from(
+    atob(
+      "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8DwH4QBEfcD/ePF9e8AAAAASUVORK5CYII=",
+    ),
+    (c) => c.charCodeAt(0),
+  );
+  const JPG = Uint8Array.from(
+    atob(
+      "/9j/4AAQSkZJRgABAQAAAAAAAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAGAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABQb/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCIAOVb/9k=",
+    ),
+    (c) => c.charCodeAt(0),
+  );
+  const HOSPITAL = { kind: "arasaac" as const, id: 101, label: "hospital" };
+  const MOM = { kind: "upload" as const, id: "photo-mom", label: "Mom" };
+  const pictured: Story = {
+    ...story,
+    pages: [
+      { ...blankPage("p1"), text: "My hospital", pictures: [HOSPITAL] },
+      { ...blankPage("p2"), text: "Mom", pictures: [MOM, HOSPITAL] },
+    ],
+  };
+  const options = {
+    paper: "letter" as const,
+    highContrast: false,
+    font: testFont,
+    picture: async (ref: { kind: string }) =>
+      ref.kind === "upload"
+        ? { bytes: JPG, type: "jpg" as const }
+        : { bytes: PNG, type: "png" as const },
+    photos: [{ id: "photo-mom", name: "Mom", type: "image/jpeg", bytes: JPG }],
+  };
+
+  /** How many pictures a PDF page draws. */
+  const drawnImages = (page: PDFPage) =>
+    (contents(page).match(/\/Image[-\w]* Do/g) ?? []).length;
+
+  it("draws each Page's Pictures", async () => {
+    const pdf = await PDFDocument.load(await writeStoryPdf(pictured, options));
+    expect(drawnImages(pdf.getPage(0))).toBe(1);
+    expect(drawnImages(pdf.getPage(1))).toBe(2);
+  });
+
+  it("leaves out a Picture that can't be found, and still makes the PDF", async () => {
+    const pdf = await PDFDocument.load(
+      await writeStoryPdf(pictured, { ...options, picture: async () => null }),
+    );
+    expect(drawnImages(pdf.getPage(1))).toBe(0);
+  });
+
+  it("credits ARASAAC on the last sheet only when the Story uses its symbols", async () => {
+    const credit = glyphHex("Pictographic symbols");
+    const withSymbols = await PDFDocument.load(
+      await writeStoryPdf(pictured, options),
+    );
+    expect(contents(withSymbols.getPage(1))).toContain(credit);
+    expect(contents(withSymbols.getPage(0))).not.toContain(credit);
+
+    const photosOnly: Story = {
+      ...pictured,
+      pages: [{ ...blankPage("p1"), pictures: [MOM] }],
+    };
+    const without = await PDFDocument.load(
+      await writeStoryPdf(photosOnly, options),
+    );
+    expect(contents(without.getPage(0))).not.toContain(credit);
+  });
+
+  it("carries the photos it uses, which come back when it's opened", async () => {
+    const result = await readStoryPdf(await writeStoryPdf(pictured, options));
+    if (!result.ok) throw new Error(result.problem);
+    expect(result.story).toEqual(pictured);
+    expect(result.photos).toHaveLength(1);
+    expect(result.photos[0]).toMatchObject({
+      id: "photo-mom",
+      name: "Mom",
+      type: "image/jpeg",
+    });
+    expect([...result.photos[0].bytes]).toEqual([...JPG]);
   });
 });
