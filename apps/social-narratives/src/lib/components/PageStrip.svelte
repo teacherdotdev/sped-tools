@@ -1,9 +1,13 @@
 <!--
-  Thumbnails of every Page in the Builder, in order: click one to show it. Down the
-  side on a wide screen, across the top on a narrower one. Ends with "Add page".
+  Thumbnails of every Page in the Builder, in order: click one to show it, or drag
+  it to a new place (a finger presses and holds first, so a swipe still scrolls).
+  Down the side on a wide screen, across the top on a narrower one. Ends with
+  "Add page". Moving without dragging is beside the Page, for keyboard users.
 -->
 <script lang="ts">
   import Icon from "@sped-tools/shared/components/Icon.svelte";
+  import { DragToReorder } from "@sped-tools/shared/dragToReorder.svelte.ts";
+  import { flip } from "svelte/animate";
   import { drawingFor } from "#lib/page/drawings.svelte.ts";
   import { app } from "#lib/state.svelte.ts";
   import type { Story } from "#lib/types.ts";
@@ -22,16 +26,42 @@
     onshow: (pageId: string) => void;
     onadd: () => void;
   } = $props();
+
+  const drag = new DragToReorder({
+    ids: () => story.pages.map((page) => page.id),
+    enabled: () => story.pages.length > 1,
+    onmove: (from, to) => app.movePage(story.id, from, to),
+  });
+  /** The Pages in the order shown: while dragging, the others make room. */
+  const shown = $derived(
+    drag.order
+      ? drag.order
+          .map((id) => story.pages.find((page) => page.id === id))
+          .filter((page) => page !== undefined)
+      : story.pages,
+  );
+  const reduceMotion =
+    typeof matchMedia === "function" &&
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
 </script>
 
 <nav aria-label="Pages" class="min-h-0 min-w-0">
   <ol
-    class="flex gap-3 overflow-x-auto p-3 lg:h-full lg:flex-col lg:overflow-x-visible lg:overflow-y-auto"
+    {@attach drag.list}
+    class="relative flex gap-3 overflow-x-auto p-3 lg:h-full lg:flex-col lg:overflow-x-visible lg:overflow-y-auto"
   >
-    {#each story.pages as page, i (page.id)}
+    {#each shown as page (page.id)}
+      {@const i = story.pages.indexOf(page)}
       {@const drawing = drawingFor(page, story)}
       {@const current = page.id === currentId}
-      <li class="w-32 shrink-0 lg:w-full">
+      {@const lifted = drag.dragId === page.id}
+      <li
+        data-id={page.id}
+        class="w-32 shrink-0 lg:w-full {lifted
+          ? 'relative z-10 cursor-grabbing drop-shadow-xl'
+          : ''}"
+        animate:flip={{ duration: lifted || reduceMotion ? 0 : 200 }}
+      >
         <button
           type="button"
           class="flex w-full items-start gap-2 rounded-lg p-1 text-left {current

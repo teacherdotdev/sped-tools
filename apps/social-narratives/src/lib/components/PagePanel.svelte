@@ -23,6 +23,7 @@
     page,
     number,
     onpicture,
+    onduplicate,
     ondelete,
   }: {
     story: Story;
@@ -31,6 +32,7 @@
     number: number;
     /** Choose the Picture for slot `index` (one past the last adds one). */
     onpicture: (index: number) => void;
+    onduplicate: () => void;
     ondelete: () => void;
   } = $props();
 
@@ -214,10 +216,42 @@
     />
   </section>
 
-  <button type="button" class="{outline} self-start" onclick={ondelete}>
-    <Icon name="trash" class="size-5" />
-    Delete page
-  </button>
+  <section class="flex flex-col gap-2">
+    <h3 class={heading}>This page</h3>
+    <div class="flex flex-wrap gap-1">
+      <button
+        type="button"
+        class="{small} px-3"
+        disabled={number === 1}
+        onclick={() => app.movePage(story.id, number - 1, number - 2)}
+      >
+        <Icon name="up" class="size-5" />
+        Move earlier
+      </button>
+      <button
+        type="button"
+        class="{small} px-3"
+        disabled={number === story.pages.length}
+        onclick={() => app.movePage(story.id, number - 1, number)}
+      >
+        <Icon name="down" class="size-5" />
+        Move later
+      </button>
+      <button
+        type="button"
+        class="{small} px-3"
+        disabled={!app.canAddPage(story.id)}
+        onclick={onduplicate}
+      >
+        <Icon name="copy" class="size-5" />
+        Duplicate
+      </button>
+      <button type="button" class="{small} px-3" onclick={ondelete}>
+        <Icon name="trash" class="size-5" />
+        Delete
+      </button>
+    </div>
+  </section>
 
   <div class="flex flex-col gap-6 border-t border-slate-200 pt-5">
     <h2 class="font-bold">Whole story</h2>

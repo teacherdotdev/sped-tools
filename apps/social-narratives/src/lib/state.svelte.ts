@@ -279,6 +279,12 @@ export class Stories implements SymbolLibrary {
     if (isTextSize(size)) this.#patch(id, { textSize: size });
   }
 
+  /** Add a separate copy of a Story, titled as a copy. Returns its id. */
+  duplicateStory(id: string): string | null {
+    const story = this.find(id);
+    return story ? this.addStory(story, "keep-both") : null;
+  }
+
   setTitle(id: string, title: string): void {
     this.#patch(id, { title: cleanTitle(title) });
   }
@@ -303,6 +309,34 @@ export class Stories implements SymbolLibrary {
     pages.splice(at, 0, page);
     this.#patch(storyId, { pages });
     return page.id;
+  }
+
+  /** Move the Page at `from` to `to` (both counted from 0). */
+  movePage(storyId: string, from: number, to: number): void {
+    const story = this.find(storyId);
+    if (!story) return;
+    const count = story.pages.length;
+    if (from < 0 || from >= count || to < 0 || to >= count || from === to)
+      return;
+    const pages = [...story.pages];
+    const [page] = pages.splice(from, 1);
+    pages.splice(to, 0, page);
+    this.#patch(storyId, { pages });
+  }
+
+  /** Add a copy of a Page right after it. Returns the copy's id. */
+  duplicatePage(storyId: string, pageId: string): string | null {
+    const story = this.find(storyId);
+    const index = story?.pages.findIndex((p) => p.id === pageId) ?? -1;
+    if (!story || index < 0 || !this.canAddPage(storyId)) return null;
+    const copy = {
+      ...$state.snapshot(story.pages[index]),
+      id: this.#newId(),
+    };
+    const pages = [...story.pages];
+    pages.splice(index + 1, 0, copy);
+    this.#patch(storyId, { pages });
+    return copy.id;
   }
 
   /**

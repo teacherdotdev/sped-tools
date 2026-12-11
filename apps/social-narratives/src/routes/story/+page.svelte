@@ -187,6 +187,10 @@
             page={current}
             number={currentIndex + 1}
             onpicture={(index) => (picking = index)}
+            onduplicate={() => {
+              const id = app.duplicatePage(story.id, current.id);
+              if (id) chosenPageId = id;
+            }}
             ondelete={deletePage}
           />
         {/if}

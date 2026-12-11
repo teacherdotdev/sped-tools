@@ -167,6 +167,16 @@
               <button
                 type="button"
                 class={icon}
+                aria-label="Duplicate {title}"
+                title="Duplicate"
+                disabled={!app.canAddStory}
+                onclick={() => app.duplicateStory(story.id)}
+              >
+                <Icon name="copy" class="size-5" />
+              </button>
+              <button
+                type="button"
+                class={icon}
                 aria-label="Delete {title}"
                 title="Delete"
                 onclick={() => remove(story)}

@@ -405,3 +405,58 @@ describe("Background Color", () => {
     expect(JSON.stringify(app.find(id))).toBe(before);
   });
 });
+
+describe("Reorder and duplicate", () => {
+  function withPages(...words: string[]) {
+    const ctx = setup();
+    const id = ctx.app.create()!;
+    const first = ctx.app.find(id)!.pages[0].id;
+    ctx.app.setText(id, first, words[0]);
+    for (const text of words.slice(1)) {
+      const page = ctx.app.addPage(id)!;
+      ctx.app.setText(id, page, text);
+    }
+    const texts = () => ctx.app.find(id)!.pages.map((p) => p.text);
+    return { ...ctx, id, texts };
+  }
+
+  it("moves a Page to a new place", () => {
+    const { app, id, texts, reload } = withPages("a", "b", "c");
+    app.movePage(id, 0, 2);
+    expect(texts()).toEqual(["b", "c", "a"]);
+    app.movePage(id, 2, 1);
+    expect(texts()).toEqual(["b", "a", "c"]);
+    app.movePage(id, 0, 7);
+    app.movePage(id, -1, 0);
+    expect(
+      reload()
+        .find(id)!
+        .pages.map((p) => p.text),
+    ).toEqual(["b", "a", "c"]);
+  });
+
+  it("duplicates a Page right after it, as a separate Page", () => {
+    const { app, id, texts } = withPages("a", "b");
+    const original = app.find(id)!.pages[0];
+    app.setPicture(id, original.id, 0, { kind: "arasaac", id: 1, label: "x" });
+    const copy = app.duplicatePage(id, original.id)!;
+    expect(texts()).toEqual(["a", "a", "b"]);
+    const pages = app.find(id)!.pages;
+    expect(pages[1].id).toBe(copy);
+    expect(copy).not.toBe(original.id);
+    expect(pages[1].pictures).toEqual(pages[0].pictures);
+    app.setText(id, copy, "changed");
+    expect(texts()).toEqual(["a", "changed", "b"]);
+  });
+
+  it("duplicates a Story as a copy that changes on its own", () => {
+    const { app, id, texts } = withPages("a", "b");
+    app.setTitle(id, "Field trip");
+    const copy = app.duplicateStory(id)!;
+    expect(copy).not.toBe(id);
+    expect(app.find(copy)!.title).toBe("Field trip (copy)");
+    app.setText(copy, app.find(copy)!.pages[0].id, "z");
+    expect(texts()).toEqual(["a", "b"]);
+    expect(app.stories).toHaveLength(2);
+  });
+});
