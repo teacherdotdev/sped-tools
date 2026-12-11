@@ -304,3 +304,66 @@ describe("Pictures on a Page", () => {
     expect(again.recents).toEqual([MOM]);
   });
 });
+
+describe("Layout, Picture Size and Picture order", () => {
+  const pic = (n: number) => ({
+    kind: "arasaac" as const,
+    id: n,
+    label: `p${n}`,
+  });
+
+  function withPictures(count: number) {
+    const ctx = setup();
+    const id = ctx.app.create()!;
+    const page = ctx.app.find(id)!.pages[0].id;
+    for (let i = 0; i < count; i++) ctx.app.setPicture(id, page, i, pic(i));
+    const current = () => ctx.app.find(id)!.pages[0];
+    return { ...ctx, id, page, current };
+  }
+
+  it("starts a Page with pictures above the text, large", () => {
+    const { current } = withPictures(0);
+    expect(current().layout).toBe("above");
+    expect(current().pictureSize).toBe("large");
+  });
+
+  it("keeps the Pictures when switching to text only and back", () => {
+    const { app, id, page, current } = withPictures(2);
+    app.setLayout(id, page, "text");
+    expect(current().layout).toBe("text");
+    app.setLayout(id, page, "beside");
+    expect(current().pictures.map((p) => p.label)).toEqual(["p0", "p1"]);
+  });
+
+  it("ignores a Layout or Picture Size it doesn't know", () => {
+    const { app, id, page, current } = withPictures(0);
+    app.setLayout(id, page, "sideways" as never);
+    app.setPictureSize(id, page, "huge" as never);
+    expect(current().layout).toBe("above");
+    expect(current().pictureSize).toBe("large");
+  });
+
+  it("sets the Picture Size", () => {
+    const { app, id, page, current } = withPictures(1);
+    app.setPictureSize(id, page, "small");
+    expect(current().pictureSize).toBe("small");
+  });
+
+  it("moves a Picture earlier or later, and not past either end", () => {
+    const { app, id, page, current } = withPictures(3);
+    app.movePicture(id, page, 2, -1);
+    expect(current().pictures.map((p) => p.label)).toEqual(["p0", "p2", "p1"]);
+    app.movePicture(id, page, 0, -1);
+    app.movePicture(id, page, 2, 1);
+    expect(current().pictures.map((p) => p.label)).toEqual(["p0", "p2", "p1"]);
+  });
+
+  it("keeps Layout and Picture Size after a reload", () => {
+    const { app, id, page, reload } = withPictures(1);
+    app.setLayout(id, page, "beside");
+    app.setPictureSize(id, page, "medium");
+    const again = reload().find(id)!.pages[0];
+    expect(again.layout).toBe("beside");
+    expect(again.pictureSize).toBe("medium");
+  });
+});

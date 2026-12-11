@@ -39,7 +39,7 @@ export const MIN_TEXT_SIZE = 8;
 export const LINE_HEIGHT = 1.25;
 
 const MARGIN = 36;
-const GAP = 24;
+export const GAP = 24;
 
 /** How much of the Page the Pictures get, for each Picture Size. */
 const PICTURE_SHARE: Record<PictureSize, number> = {
@@ -162,20 +162,37 @@ function splitPage(
 function arrange(area: Box, page: Pick<Page, "layout" | "pictures">): Box[] {
   const count = page.pictures.length;
   if (count === 0) return [];
-  let columns: number;
-  if (count === 1) columns = 1;
-  else if (page.layout === "above") columns = count === 4 ? 2 : count;
-  else columns = count === 2 ? 1 : 2;
-  const rows = Math.ceil(count / columns);
+  // One Picture may be any shape (a wide photo), so it gets the whole area.
+  if (count === 1) return [area];
+
+  // Several: square cells, in whichever rows and columns make them largest, kept
+  // together in the middle of the area.
   const gap = GAP / 2;
-  const w = (area.w - gap * (columns - 1)) / columns;
-  const h = (area.h - gap * (rows - 1)) / rows;
-  return page.pictures.map((_, i) => ({
-    x: area.x + (i % columns) * (w + gap),
-    y: area.y + Math.floor(i / columns) * (h + gap),
-    w,
-    h,
-  }));
+  let columns = 1;
+  let side = 0;
+  for (let c = 1; c <= count; c++) {
+    const rows = Math.ceil(count / c);
+    const fit = Math.min(
+      (area.w - gap * (c - 1)) / c,
+      (area.h - gap * (rows - 1)) / rows,
+    );
+    if (fit > side) [columns, side] = [c, fit];
+  }
+  const rows = Math.ceil(count / columns);
+  const x = area.x + (area.w - (columns * side + gap * (columns - 1))) / 2;
+  const y = area.y + (area.h - (rows * side + gap * (rows - 1))) / 2;
+  return page.pictures.map((_, i) => {
+    const row = Math.floor(i / columns);
+    // A short last row sits in the middle too.
+    const inRow = row === rows - 1 ? count - row * columns : columns;
+    const shift = ((columns - inRow) * (side + gap)) / 2;
+    return {
+      x: x + shift + (i % columns) * (side + gap),
+      y: y + row * (side + gap),
+      w: side,
+      h: side,
+    };
+  });
 }
 
 /** A picture `width` × `height`, as large as fits in `box`, in its middle. */

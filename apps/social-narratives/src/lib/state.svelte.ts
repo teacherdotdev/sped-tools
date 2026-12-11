@@ -19,6 +19,8 @@ import {
   cleanText,
   cleanTitle,
   defaultId,
+  isLayoutId,
+  isPictureSize,
   toPage,
   toStory,
   UNTITLED,
@@ -34,7 +36,9 @@ import {
   STORAGE_KEYS,
   type Appearance,
   type Language,
+  type LayoutId,
   type Page,
+  type PictureSize,
   type Paper,
   type Settings,
   type Story,
@@ -308,6 +312,31 @@ export class Stories implements SymbolLibrary {
 
   setText(storyId: string, pageId: string, text: string): void {
     this.#patchPage(storyId, pageId, { text: cleanText(text) });
+  }
+
+  /** Switching to text only keeps the Pictures, so switching back shows them. */
+  setLayout(storyId: string, pageId: string, layout: LayoutId): void {
+    if (isLayoutId(layout)) this.#patchPage(storyId, pageId, { layout });
+  }
+
+  setPictureSize(storyId: string, pageId: string, size: PictureSize): void {
+    if (isPictureSize(size))
+      this.#patchPage(storyId, pageId, { pictureSize: size });
+  }
+
+  /** Move a Picture one place earlier (-1) or later (1). */
+  movePicture(
+    storyId: string,
+    pageId: string,
+    index: number,
+    by: -1 | 1,
+  ): void {
+    const page = this.#findPage(storyId, pageId);
+    const to = index + by;
+    if (!page || index < 0 || to < 0 || to >= page.pictures.length) return;
+    const pictures = [...page.pictures];
+    [pictures[index], pictures[to]] = [pictures[to], pictures[index]];
+    this.#patchPage(storyId, pageId, { pictures });
   }
 
   /**

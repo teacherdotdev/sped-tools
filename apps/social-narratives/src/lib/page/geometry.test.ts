@@ -7,6 +7,7 @@ import {
   READABLE_TEXT_SIZE,
   TEXT_SIZE_POINTS,
   containIn,
+  GAP,
   drawPage,
   type PageDrawing,
 } from "./geometry.ts";
@@ -196,14 +197,42 @@ describe("Pictures", () => {
     }
   });
 
-  it("puts four Pictures two by two", () => {
-    const { pictures: boxes, pictureArea } = draw({
-      layout: "above",
-      pictures: pictures(4),
-    });
-    expect(new Set(boxes.map((b) => b.y)).size).toBe(2);
-    expect(new Set(boxes.map((b) => b.x)).size).toBe(2);
-    expect(boxes.every((b) => inside(b, pictureArea!))).toBe(true);
+  it("chooses the rows and columns that show the Pictures largest", () => {
+    for (const layout of ["above", "beside"] as const)
+      for (const pictureSize of ["small", "medium", "large"] as const)
+        for (const n of [2, 3, 4]) {
+          const drawing = draw({ layout, pictureSize, pictures: pictures(n) });
+          const area = drawing.pictureArea!;
+          const side = drawing.pictures[0].w;
+          expect(
+            drawing.pictures.every((b) => b.w === side && b.h === side),
+          ).toBe(true);
+          for (let columns = 1; columns <= n; columns++) {
+            const rows = Math.ceil(n / columns);
+            const other = Math.min(
+              (area.w - (GAP / 2) * (columns - 1)) / columns,
+              (area.h - (GAP / 2) * (rows - 1)) / rows,
+            );
+            expect(side).toBeGreaterThanOrEqual(other - 1e-9);
+          }
+        }
+  });
+
+  it("keeps several Pictures together in the middle of the picture area", () => {
+    for (const layout of ["above", "beside"] as const)
+      for (const n of [2, 3, 4]) {
+        const { pictures: boxes, pictureArea: area } = draw({
+          layout,
+          pictures: pictures(n),
+        });
+        const left = Math.min(...boxes.map((b) => b.x));
+        const right = Math.max(...boxes.map((b) => b.x + b.w));
+        const top = Math.min(...boxes.map((b) => b.y));
+        const bottom = Math.max(...boxes.map((b) => b.y + b.h));
+        expect((left + right) / 2).toBeCloseTo(area!.x + area!.w / 2);
+        expect((top + bottom) / 2).toBeCloseTo(area!.y + area!.h / 2);
+        expect(boxes.every((b) => inside(b, area!))).toBe(true);
+      }
   });
 
   it("stacks two Pictures beside the text", () => {
