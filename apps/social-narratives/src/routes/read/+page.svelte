@@ -28,6 +28,13 @@
 
   let index = $state(0);
   let thumbnailsOpen = $state(false);
+
+  // A different Story starts at its first Page (the page is reused between them).
+  $effect.pre(() => {
+    void storyId;
+    index = 0;
+    thumbnailsOpen = false;
+  });
   let fullScreen = $state(false);
 
   const count = $derived(story?.pages.length ?? 0);

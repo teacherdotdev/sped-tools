@@ -7,6 +7,8 @@ const MARKER = "backup.json";
 const FORMAT = "teacher.dev social narratives backup";
 const VERSION = 1;
 const STORIES = "stories/";
+/** The largest file the backup may hold (photos are small, PDFs carry a few). */
+const MAX_ENTRY_BYTES = 100 * 1024 * 1024;
 
 export interface BackupFile {
   filename: string;
@@ -66,7 +68,14 @@ function unique(filename: string, taken: Set<string>): string {
 export function readAccountBackup(bytes: Uint8Array): ReadBackupResult {
   let files: Record<string, Uint8Array>;
   try {
-    files = unzipSync(bytes);
+    files = unzipSync(bytes, {
+      // Only what a backup holds, and nothing absurdly large.
+      filter: (file) =>
+        file.originalSize <= MAX_ENTRY_BYTES &&
+        (file.name === MARKER ||
+          (file.name.startsWith(STORIES) && file.name.endsWith(".pdf")) ||
+          /^[^/]+\.zip$/.test(file.name)),
+    });
   } catch {
     return { ok: false, problem: "not-backup" };
   }

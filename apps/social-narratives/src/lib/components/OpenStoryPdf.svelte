@@ -4,6 +4,7 @@
   Story, says why in plain words.
 -->
 <script lang="ts">
+  import type { CarriedPhoto } from "#lib/pdf/storyPdf.ts";
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import Modal from "@sped-tools/shared/components/Modal.svelte";
   import type { ReadProblem } from "#lib/pdf/storyPdf.ts";
@@ -49,12 +50,9 @@
       const result = await readStoryPdf(new Uint8Array(bytes));
       if (!result.ok) problem = PROBLEMS[result.problem];
       else {
-        // The Story's photos join this browser's photo library first, so its
-        // Pictures show as soon as it's added.
-        const { keepPhotos } = await import("#lib/pdf/pictureFiles.ts");
-        await keepPhotos(result.photos);
+        photos = result.photos;
         if (app.has(result.story.id)) twin = result.story;
-        else add(result.story, "keep-both");
+        else await add(result.story, "keep-both");
       }
     } catch (error) {
       console.error(error);
@@ -64,8 +62,16 @@
     }
   }
 
-  function add(story: Story, choice: "replace" | "keep-both") {
+  /** The opened Story's photos, kept only once it's added (Cancel adds nothing). */
+  let photos: CarriedPhoto[] = [];
+
+  async function add(story: Story, choice: "replace" | "keep-both") {
     twin = null;
+    // The photos join this browser's photo library first, so the Story's Pictures
+    // show as soon as it's added.
+    const { keepPhotos } = await import("#lib/pdf/pictureFiles.ts");
+    await keepPhotos(photos);
+    photos = [];
     const id = app.addStory(story, choice);
     const added = id ? app.find(id) : undefined;
     if (added) onadded(added);

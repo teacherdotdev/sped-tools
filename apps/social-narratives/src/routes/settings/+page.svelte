@@ -77,7 +77,8 @@
       <div>
         <h3 class="font-semibold">Your photos</h3>
         <p class="text-sm text-slate-600">
-          Photos you add here, or in the picture picker, can go on any page.
+          Add, rename or delete photos here. To put one on a page, choose “Add a
+          picture” beside the page.
         </p>
       </div>
       <UploadPicker

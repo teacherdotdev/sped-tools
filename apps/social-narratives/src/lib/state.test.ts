@@ -1,3 +1,4 @@
+import { MAX_STORIES } from "#lib/types.ts";
 import { describe, expect, it } from "vitest";
 import { createStories, type KeyValueStorage } from "#lib/state.svelte.ts";
 import { STORAGE_KEYS, type Story } from "#lib/types.ts";
@@ -491,6 +492,7 @@ describe("adding a backup's Stories", () => {
     expect(app.addStories(backup, "replace")).toEqual({
       added: 1,
       replaced: 2,
+      skipped: 0,
     });
     expect(app.stories).toHaveLength(3);
     expect(app.find(a)!.title).toBe("Hospital (new)");
@@ -501,6 +503,7 @@ describe("adding a backup's Stories", () => {
     expect(app.addStories(backup, "keep-both")).toEqual({
       added: 3,
       replaced: 0,
+      skipped: 0,
     });
     expect(app.sorted.map((s) => s.title).sort()).toEqual([
       "Dentist",
@@ -509,5 +512,21 @@ describe("adding a backup's Stories", () => {
       "Hospital",
       "Hospital (new) (copy)",
     ]);
+  });
+});
+
+describe("a backup bigger than the list has room for", () => {
+  it("counts the Stories that didn't fit", () => {
+    const { app } = setup();
+    for (let i = 0; i < MAX_STORIES - 1; i++) app.create(`s${i}`);
+    const extra = [1, 2, 3].map((n) => ({
+      ...JSON.parse(JSON.stringify(app.sorted[0])),
+      id: `new${n}`,
+    }));
+    expect(app.addStories(extra, "keep-both")).toEqual({
+      added: 1,
+      replaced: 0,
+      skipped: 2,
+    });
   });
 });

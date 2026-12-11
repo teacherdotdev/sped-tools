@@ -91,7 +91,12 @@ export async function openAccountBackup(file: Blob): Promise<OpenResult> {
 export async function addAccountBackup(
   backup: OpenedBackup,
   choice: "replace" | "keep-both",
-): Promise<{ added: number; replaced: number; favorites: number }> {
+): Promise<{
+  added: number;
+  replaced: number;
+  skipped: number;
+  favorites: number;
+}> {
   await keepPhotos(backup.photos);
   let favorites = 0;
   if (backup.favoritesFile) {

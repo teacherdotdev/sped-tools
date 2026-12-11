@@ -13,6 +13,7 @@
     type OpenedBackup,
   } from "#lib/backup/backupFiles.ts";
   import { app } from "#lib/state.svelte.ts";
+  import { MAX_STORIES } from "#lib/types.ts";
 
   const PROBLEMS = {
     "not-backup":
@@ -74,11 +75,20 @@
       parts.push(`replaced ${count(result.replaced, "story", "stories")}`);
     if (result.favorites)
       parts.push(`added ${count(result.favorites, "favorite", "favorites")}`);
-    message = parts.length
-      ? `Done: ${parts.join(", ")}.`
-      : "Done. Everything in the backup was already here.";
+    const notes = [];
+    if (result.skipped)
+      notes.push(
+        `${count(result.skipped, "story", "stories")} didn't fit: the list holds ${MAX_STORIES}. Delete some stories, then open the backup again.`,
+      );
     if (backup.unreadable)
-      message += ` ${count(backup.unreadable, "story", "stories")} couldn't be read and ${backup.unreadable === 1 ? "was" : "were"} skipped.`;
+      notes.push(
+        `${count(backup.unreadable, "story", "stories")} couldn't be read and ${backup.unreadable === 1 ? "was" : "were"} skipped.`,
+      );
+    if (parts.length) message = `Done: ${parts.join(", ")}.`;
+    else if (!notes.length)
+      message = "Done. Everything in the backup was already here.";
+    else message = "";
+    problem = notes.join(" ");
   }
 
   const button =

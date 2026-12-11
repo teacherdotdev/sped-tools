@@ -286,21 +286,25 @@ export class Stories implements SymbolLibrary {
 
   /**
    * Add every Story from an Account Backup, with one choice for those already here.
-   * Stops quietly when the list is full.
+   * Stories that don't fit (the list is full) are counted as skipped.
    */
   addStories(
     stories: readonly Story[],
     choice: "replace" | "keep-both",
-  ): { added: number; replaced: number } {
+  ): { added: number; replaced: number; skipped: number } {
     let added = 0;
     let replaced = 0;
+    let skipped = 0;
     for (const story of stories) {
       const here = this.has(story.id);
-      if (!this.addStory(story, choice)) continue;
+      if (!this.addStory(story, choice)) {
+        skipped++;
+        continue;
+      }
       if (here && choice === "replace") replaced++;
       else added++;
     }
-    return { added, replaced };
+    return { added, replaced, skipped };
   }
 
   /** Add a separate copy of a Story, titled as a copy. Returns its id. */
