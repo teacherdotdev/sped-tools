@@ -7,6 +7,7 @@
   import UndoToast from "@sped-tools/shared/components/UndoToast.svelte";
   import { appName } from "@sped-tools/shared/app.ts";
   import ExportButton from "#lib/components/ExportButton.svelte";
+  import OpenStoryPdf from "#lib/components/OpenStoryPdf.svelte";
   import PageView from "#lib/components/PageView.svelte";
   import { drawingFor, useFont } from "#lib/page/drawings.svelte.ts";
   import { app, type DeletedStory } from "#lib/state.svelte.ts";
@@ -16,6 +17,8 @@
   useFont();
 
   let deleted = $state<DeletedStory | null>(null);
+  /** Says which Story a PDF just brought in. */
+  let opened = $state<string | null>(null);
 
   function newStory() {
     const id = app.create();
@@ -62,16 +65,40 @@
   <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-2xl font-bold">Your stories</h2>
-      <button
-        type="button"
-        class={primary}
-        disabled={!app.canAddStory}
-        onclick={newStory}
-      >
-        <Icon name="plus" class="size-5" />
-        New story
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <OpenStoryPdf
+          class="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-slate-300 bg-white px-5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          onadded={(story) =>
+            (opened = `“${displayTitle(story)}” is in your stories, ready to edit.`)}
+        />
+        <button
+          type="button"
+          class={primary}
+          disabled={!app.canAddStory}
+          onclick={newStory}
+        >
+          <Icon name="plus" class="size-5" />
+          New story
+        </button>
+      </div>
     </div>
+
+    {#if opened}
+      <p
+        role="status"
+        class="flex items-center justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-2 font-semibold text-emerald-900 ring-1 ring-emerald-200"
+      >
+        {opened}
+        <button
+          type="button"
+          class="inline-flex size-10 items-center justify-center rounded-full hover:bg-emerald-100"
+          aria-label="Dismiss"
+          onclick={() => (opened = null)}
+        >
+          <Icon name="close" class="size-5" />
+        </button>
+      </p>
+    {/if}
 
     {#if app.stories.length === 0}
       <section

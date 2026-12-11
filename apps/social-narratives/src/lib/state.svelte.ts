@@ -16,6 +16,7 @@ import {
   defaultId,
   toPage,
   toStory,
+  UNTITLED,
 } from "#lib/story.ts";
 import {
   DEFAULT_APPEARANCE,
@@ -197,6 +198,35 @@ export class Stories {
     copy.splice(Math.min(deleted.index, copy.length), 0, story);
     this.stories = copy;
     this.#saveStories();
+  }
+
+  /** Whether a Story (by id, e.g. one in a Story PDF) is already in the list. */
+  has(id: string): boolean {
+    return this.stories.some((s) => s.id === id);
+  }
+
+  /**
+   * Add a Story from a Story PDF or a backup. If it's already here, "replace" puts
+   * it in place of the one here and "keep-both" adds it as a copy with its own id.
+   * It goes to the top of the list. Returns its id, or `null` if the list is full.
+   */
+  addStory(value: Story, choice: "replace" | "keep-both"): string | null {
+    const story = toStory($state.snapshot(value), this.#newId, this.#now());
+    if (!story) return null;
+    story.updatedAt = this.#now();
+    if (this.has(story.id)) {
+      if (choice === "replace") {
+        this.stories = this.stories.map((s) => (s.id === story.id ? story : s));
+        this.#saveStories();
+        return story.id;
+      }
+      story.id = this.#newId();
+      story.title = cleanTitle(`${story.title || UNTITLED} (copy)`);
+    }
+    if (!this.canAddStory) return null;
+    this.stories = [...this.stories, story];
+    this.#saveStories();
+    return story.id;
   }
 
   setTitle(id: string, title: string): void {

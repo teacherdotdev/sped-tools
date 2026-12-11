@@ -12,7 +12,12 @@ import { drawPage } from "#lib/page/geometry.ts";
 import { testFont } from "#lib/page/testFont.ts";
 import { blankPage } from "#lib/story.ts";
 import type { Story } from "#lib/types.ts";
-import { storyFilename, writeStoryPdf } from "./storyPdf.ts";
+import {
+  FORMAT_VERSION,
+  readStoryPdf,
+  storyFilename,
+  writeStoryPdf,
+} from "./storyPdf.ts";
 
 const story: Story = {
   id: "s1",
@@ -142,5 +147,72 @@ describe("naming the file", () => {
     );
     expect(storyFilename({ title: "" })).toBe("Untitled story.pdf");
     expect(storyFilename({ title: "..." })).toBe("Untitled story.pdf");
+  });
+});
+
+describe("opening a Story PDF again", () => {
+  const bytes = () =>
+    writeStoryPdf(story, {
+      paper: "letter",
+      highContrast: false,
+      font: testFont,
+    });
+
+  it("gives back the very Story that was saved", async () => {
+    const result = await readStoryPdf(await bytes());
+    expect(result).toEqual({ ok: true, story });
+  });
+
+  it("keeps the Story's own colors in a PDF saved in high contrast", async () => {
+    const colorful: Story = { ...story, background: "yellow" };
+    const pdf = await writeStoryPdf(colorful, {
+      paper: "letter",
+      highContrast: true,
+      font: testFont,
+    });
+    const result = await readStoryPdf(pdf);
+    expect(result.ok && result.story.background).toBe("yellow");
+  });
+
+  it("refuses a file that isn't a PDF", async () => {
+    const result = await readStoryPdf(new TextEncoder().encode("hello"));
+    expect(result).toEqual({ ok: false, problem: "not-pdf" });
+  });
+
+  it("refuses a PDF made by something else", async () => {
+    const other = await PDFDocument.create();
+    other.addPage();
+    const result = await readStoryPdf(await other.save());
+    expect(result).toEqual({ ok: false, problem: "not-story" });
+  });
+
+  it("says when another program saved over a Story PDF and lost the Story", async () => {
+    const pdf = await PDFDocument.load(await bytes());
+    const flattened = await PDFDocument.create();
+    flattened.setKeywords(pdf.getKeywords()!.split(" "));
+    for (const page of await flattened.copyPages(pdf, pdf.getPageIndices()))
+      flattened.addPage(page);
+    const result = await readStoryPdf(await flattened.save());
+    expect(result).toEqual({ ok: false, problem: "data-lost" });
+  });
+
+  it("refuses a Story PDF from a newer version of the app", async () => {
+    const newer = await writeStoryPdf(
+      story,
+      { paper: "letter", highContrast: false, font: testFont },
+      { version: FORMAT_VERSION + 1 },
+    );
+    const result = await readStoryPdf(newer);
+    expect(result).toEqual({ ok: false, problem: "newer-version" });
+  });
+
+  it("refuses damaged Story data instead of loading it", async () => {
+    const pdf = await PDFDocument.create();
+    pdf.addPage();
+    await pdf.attach(new TextEncoder().encode("{not json"), "story.json", {
+      mimeType: "application/json",
+    });
+    const result = await readStoryPdf(await pdf.save());
+    expect(result).toEqual({ ok: false, problem: "damaged" });
   });
 });

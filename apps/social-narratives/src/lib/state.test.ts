@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createStories, type KeyValueStorage } from "#lib/state.svelte.ts";
-import { STORAGE_KEYS } from "#lib/types.ts";
+import { STORAGE_KEYS, type Story } from "#lib/types.ts";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -179,5 +179,53 @@ describe("saving", () => {
     });
     expect(app.find("s2")!.pages).toHaveLength(1);
     expect(app.settings.paper).toBe("letter");
+  });
+});
+
+describe("adding a Story from a Story PDF", () => {
+  function storyFrom(app: ReturnType<typeof setup>["app"], title: string) {
+    const id = app.create(title)!;
+    app.setText(id, app.find(id)!.pages[0].id, "From the PDF");
+    return JSON.parse(JSON.stringify(app.find(id)!)) as Story;
+  }
+
+  it("adds a Story that isn't here yet, at the top of the list", () => {
+    const { app, tick } = setup();
+    let m = 0;
+    const other = createStories({ storage: null, newId: () => `pdf${++m}` });
+    const imported = storyFrom(other, "Zoo trip");
+    app.create("Already here");
+    tick();
+    const id = app.addStory(imported, "keep-both");
+    expect(id).toBe(imported.id);
+    expect(app.sorted[0].title).toBe("Zoo trip");
+    expect(texts(app, id!)).toEqual(["From the PDF"]);
+  });
+
+  it("replaces the Story that's here when asked to", () => {
+    const { app } = setup();
+    const imported = storyFrom(app, "Zoo trip");
+    app.setText(imported.id, imported.pages[0].id, "Changed here since");
+    const id = app.addStory(imported, "replace");
+    expect(id).toBe(imported.id);
+    expect(app.stories).toHaveLength(1);
+    expect(texts(app, imported.id)).toEqual(["From the PDF"]);
+  });
+
+  it("keeps both when asked to, as a copy with its own id", () => {
+    const { app } = setup();
+    const imported = storyFrom(app, "Zoo trip");
+    const id = app.addStory(imported, "keep-both")!;
+    expect(id).not.toBe(imported.id);
+    expect(app.stories).toHaveLength(2);
+    expect(app.find(id)!.title).toBe("Zoo trip (copy)");
+    expect(app.find(imported.id)!.title).toBe("Zoo trip");
+  });
+
+  it("knows when a Story is already here", () => {
+    const { app } = setup();
+    const imported = storyFrom(app, "Zoo trip");
+    expect(app.has(imported.id)).toBe(true);
+    expect(app.has("somewhere-else")).toBe(false);
   });
 });
