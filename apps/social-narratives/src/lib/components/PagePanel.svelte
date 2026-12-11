@@ -13,6 +13,7 @@
     type Page,
     type PictureSize,
     type Story,
+    type TextSize,
   } from "#lib/types.ts";
   import Choices from "./Choices.svelte";
 
@@ -41,6 +42,13 @@
     { value: "small", label: "Small" },
     { value: "medium", label: "Medium" },
     { value: "large", label: "Large" },
+  ];
+
+  const TEXT_SIZE_OPTIONS: { value: TextSize; label: string }[] = [
+    { value: "small", label: "Small" },
+    { value: "medium", label: "Medium" },
+    { value: "large", label: "Large" },
+    { value: "xlarge", label: "Extra large" },
   ];
 
   const textOnly = $derived(page.layout === "text");
@@ -196,4 +204,35 @@
     <Icon name="trash" class="size-5" />
     Delete page
   </button>
+
+  <div class="flex flex-col gap-6 border-t border-slate-200 pt-5">
+    <h2 class="font-bold">Whole story</h2>
+    <section class="flex flex-col gap-2">
+      <h3 class={heading}>Text size</h3>
+      <Choices
+        label="Text size"
+        class="grid grid-cols-2 gap-1.5"
+        options={TEXT_SIZE_OPTIONS}
+        value={story.textSize}
+        onchange={(size) => app.setTextSize(story.id, size)}
+      >
+        {#snippet picture(size: TextSize)}
+          <span
+            class="leading-none font-bold"
+            style:font-size={{
+              small: "0.8rem",
+              medium: "1rem",
+              large: "1.25rem",
+              xlarge: "1.55rem",
+            }[size]}
+            aria-hidden="true">Aa</span
+          >
+        {/snippet}
+      </Choices>
+      <p class="text-xs text-slate-500">
+        The largest the words get. A page with more words makes them smaller to
+        fit.
+      </p>
+    </section>
+  </div>
 </div>

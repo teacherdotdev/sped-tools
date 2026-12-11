@@ -11,6 +11,7 @@
     value,
     onchange,
     picture,
+    class: className = "flex gap-1.5",
   }: {
     /** What a screen reader hears for the group. */
     label: string;
@@ -19,6 +20,8 @@
     onchange: (value: T) => void;
     /** A small drawing above each option's words. */
     picture?: Snippet<[T]>;
+    /** How the options are laid out (a row, unless given). */
+    class?: string;
   } = $props();
 
   let buttons = $state<HTMLButtonElement[]>([]);
@@ -38,7 +41,7 @@
   }
 </script>
 
-<div role="radiogroup" aria-label={label} class="flex gap-1.5">
+<div role="radiogroup" aria-label={label} class={className}>
   {#each options as option, i (option.value)}
     {@const chosen = option.value === value}
     <button

@@ -21,6 +21,7 @@ import {
   defaultId,
   isLayoutId,
   isPictureSize,
+  isTextSize,
   toPage,
   toStory,
   UNTITLED,
@@ -43,6 +44,7 @@ import {
   type Settings,
   type Story,
   type SymbolLibrary,
+  type TextSize,
   type SymbolRef,
   symbolKey,
 } from "#lib/types.ts";
@@ -253,6 +255,11 @@ export class Stories implements SymbolLibrary {
     this.stories = [...this.stories, story];
     this.#saveStories();
     return story.id;
+  }
+
+  /** The largest the Text is shown on every Page of the Story. */
+  setTextSize(id: string, size: TextSize): void {
+    if (isTextSize(size)) this.#patch(id, { textSize: size });
   }
 
   setTitle(id: string, title: string): void {

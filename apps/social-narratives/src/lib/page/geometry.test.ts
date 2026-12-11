@@ -27,6 +27,9 @@ function draw(
   );
 }
 
+/** One Picture, so a picture Layout keeps room for it. */
+const ONE_PICTURE = [{ kind: "arasaac" as const, id: 1, label: "one" }];
+
 const inside = (inner: PageDrawing["textBox"], outer: PageDrawing["textBox"]) =>
   inner.x >= outer.x - 0.01 &&
   inner.y >= outer.y - 0.01 &&
@@ -109,8 +112,13 @@ describe("Text", () => {
       { length: 12 },
       () => "It is OK to feel scared.",
     ).join(" ");
-    expect(draw({ text: long }).text.size).toBeLessThan(TEXT_SIZE_POINTS.large);
-    expect(draw({ text: "Short." }).text.size).toBe(TEXT_SIZE_POINTS.large);
+    const pictures = ONE_PICTURE;
+    expect(draw({ text: long, pictures }).text.size).toBeLessThan(
+      TEXT_SIZE_POINTS.large,
+    );
+    expect(draw({ text: "Short.", pictures }).text.size).toBe(
+      TEXT_SIZE_POINTS.large,
+    );
   });
 
   it("says a Page is crowded once its Text shrinks below a readable size", () => {
@@ -122,8 +130,9 @@ describe("Text", () => {
       { length: 24 },
       () => "It is OK to feel scared.",
     ).join(" ");
-    expect(draw({ text: some }).text.crowded).toBe(false);
-    const crowded = draw({ text: lots, layout: "beside" });
+    const pictures = ONE_PICTURE;
+    expect(draw({ text: some, pictures }).text.crowded).toBe(false);
+    const crowded = draw({ text: lots, layout: "beside", pictures });
     expect(crowded.text.size).toBeLessThan(READABLE_TEXT_SIZE);
     expect(crowded.text.size).toBeGreaterThanOrEqual(MIN_TEXT_SIZE);
     expect(crowded.text.crowded).toBe(true);
@@ -145,15 +154,17 @@ describe("Text", () => {
 });
 
 describe("Layouts", () => {
+  const pictures = [{ kind: "arasaac" as const, id: 1, label: "one" }];
+
   it("puts the Text under the Pictures in 'pictures above the text'", () => {
-    const drawing = draw({ layout: "above", text: "Hi" });
+    const drawing = draw({ layout: "above", text: "Hi", pictures });
     const area = drawing.pictureArea!;
     expect(area.y + area.h).toBeLessThanOrEqual(drawing.textBox.y);
     expect(area.w).toBeCloseTo(drawing.textBox.w);
   });
 
   it("puts the Text to the right of the Pictures in 'pictures beside the text'", () => {
-    const drawing = draw({ layout: "beside", text: "Hi" });
+    const drawing = draw({ layout: "beside", text: "Hi", pictures });
     const area = drawing.pictureArea!;
     expect(area.x + area.w).toBeLessThanOrEqual(drawing.textBox.x);
     expect(area.h).toBeCloseTo(drawing.textBox.h);
@@ -163,11 +174,21 @@ describe("Layouts", () => {
     const drawing = draw({ layout: "text", text: "Hi" });
     expect(drawing.pictureArea).toBeNull();
     expect(drawing.textBox.w).toBeGreaterThan(
-      draw({ layout: "beside" }).textBox.w,
+      draw({ layout: "beside", pictures }).textBox.w,
     );
     expect(drawing.textBox.h).toBeGreaterThan(
-      draw({ layout: "above" }).textBox.h,
+      draw({ layout: "above", pictures }).textBox.h,
     );
+  });
+
+  it("gives the Text the whole Page while a picture Layout has no Pictures yet", () => {
+    for (const layout of ["above", "beside"] as const) {
+      const drawing = draw({ layout, text: "Hi" });
+      expect(drawing.pictureArea).toBeNull();
+      expect(drawing.textBox).toEqual(
+        draw({ layout: "text", text: "Hi" }).textBox,
+      );
+    }
   });
 });
 

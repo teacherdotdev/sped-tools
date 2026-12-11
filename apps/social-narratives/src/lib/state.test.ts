@@ -367,3 +367,14 @@ describe("Layout, Picture Size and Picture order", () => {
     expect(again.pictureSize).toBe("medium");
   });
 });
+
+describe("Text Size", () => {
+  it("starts a Story at Large and changes it for the whole Story", () => {
+    const { app, reload } = setup();
+    const id = app.create()!;
+    expect(app.find(id)!.textSize).toBe("large");
+    app.setTextSize(id, "small");
+    app.setTextSize(id, "enormous" as never);
+    expect(reload().find(id)!.textSize).toBe("small");
+  });
+});

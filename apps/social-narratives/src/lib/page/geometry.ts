@@ -131,11 +131,16 @@ export function drawPage(
   };
 }
 
-/** Share the Page between Pictures and Text, by Layout and Picture Size. */
+/**
+ * Share the Page between Pictures and Text, by Layout and Picture Size. Until a
+ * picture Layout has a Picture, the Text has the whole Page: no empty space is
+ * left in the PDF.
+ */
 function splitPage(
   inner: Box,
-  page: Pick<Page, "layout" | "pictureSize">,
+  page: Pick<Page, "layout" | "pictureSize" | "pictures">,
 ): { pictureArea: Box | null; textBox: Box } {
+  if (page.pictures.length === 0) return { pictureArea: null, textBox: inner };
   const share = PICTURE_SHARE[page.pictureSize];
   if (page.layout === "above") {
     const h = (inner.h - GAP) * share;

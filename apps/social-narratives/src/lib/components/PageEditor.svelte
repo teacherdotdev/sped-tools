@@ -5,8 +5,9 @@
   - Text: an editor over the text box, so the Adult types straight onto the Page.
     While they type, it shows the words at the size the Page has shrunk them to;
     the rest of the time the drawing does, with the exact line breaks of the PDF.
-  - Pictures: each one is a button that changes it. A picture Layout with no Picture
-    yet shows one large "Add a picture" slot (never drawn in the PDF).
+  - Pictures: each one is a button that changes it. Until a picture Layout has a
+    Picture, the words have the whole Page and a small "Add a picture" button sits
+    in the top margin (it's never drawn in the PDF).
 -->
 <script lang="ts">
   import Icon from "@sped-tools/shared/components/Icon.svelte";
@@ -62,16 +63,16 @@
     hideText={editing}
     placeholder={editing ? "" : "Type what happens on this page"}
   >
-    {#if drawing.pictureArea && page.pictures.length === 0}
+    {#if page.layout !== "text" && page.pictures.length === 0}
+      <!-- In the top margin, where words never go. Not part of the Page itself. -->
       <button
         type="button"
-        class="absolute flex flex-col items-center justify-center gap-2 rounded-xl border-4 border-dashed border-current font-semibold opacity-60 hover:opacity-90"
-        style={place(drawing.pictureArea)}
+        class="absolute top-[1.2%] left-1/2 flex -translate-x-1/2 items-center gap-[0.6cqw] rounded-full border-2 border-dashed border-current px-[1.4cqw] py-[0.35cqw] text-[1.5cqw] font-semibold opacity-60 hover:opacity-100"
         style:color={drawing.textColor}
         onclick={() => onpicture(0)}
       >
-        <Icon name="photo" class="size-[8cqw]" />
-        <span class="text-[2.4cqw]">Add a picture</span>
+        <Icon name="photo" class="size-[2.2cqw]" />
+        Add a picture
       </button>
     {/if}
     {#each drawing.pictures as box, i (i)}
