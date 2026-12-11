@@ -16,6 +16,7 @@
     type TextSize,
   } from "#lib/types.ts";
   import Choices from "./Choices.svelte";
+  import ColorButton from "./ColorButton.svelte";
 
   let {
     story,
@@ -200,6 +201,19 @@
     </section>
   {/if}
 
+  <section class="flex flex-col gap-2">
+    <h3 class={heading}>Page color</h3>
+    <ColorButton
+      title="Color for page {number}"
+      color={page.background ?? story.background}
+      note={page.background ? undefined : "(same as the story)"}
+      onselect={(color) => app.setPageBackground(story.id, page.id, color)}
+      onfollow={page.background
+        ? () => app.setPageBackground(story.id, page.id, null)
+        : undefined}
+    />
+  </section>
+
   <button type="button" class="{outline} self-start" onclick={ondelete}>
     <Icon name="trash" class="size-5" />
     Delete page
@@ -207,6 +221,20 @@
 
   <div class="flex flex-col gap-6 border-t border-slate-200 pt-5">
     <h2 class="font-bold">Whole story</h2>
+    <section class="flex flex-col gap-2">
+      <h3 class={heading}>Background color</h3>
+      <ColorButton
+        title="Color for the whole story"
+        color={story.background}
+        onselect={(color) => app.setBackground(story.id, color)}
+      />
+      {#if app.settings.highContrast}
+        <p class="text-xs text-slate-500">
+          High contrast is on, so every page shows black and white. Your colors
+          come back when it's turned off in Settings.
+        </p>
+      {/if}
+    </section>
     <section class="flex flex-col gap-2">
       <h3 class={heading}>Text size</h3>
       <Choices

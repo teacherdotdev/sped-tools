@@ -8,6 +8,7 @@ import {
   isHairColor,
   isSkinTone,
 } from "@sped-tools/shared/arasaac/appearance.ts";
+import { isBoardColor } from "@sped-tools/shared/colors/boardColors.ts";
 import {
   mergeFavorites,
   toSymbolList,
@@ -36,6 +37,7 @@ import {
   PAPERS,
   STORAGE_KEYS,
   type Appearance,
+  type BoardColor,
   type Language,
   type LayoutId,
   type Page,
@@ -255,6 +257,21 @@ export class Stories implements SymbolLibrary {
     this.stories = [...this.stories, story];
     this.#saveStories();
     return story.id;
+  }
+
+  /** The color behind every Page that hasn't chosen its own. */
+  setBackground(id: string, color: BoardColor): void {
+    if (isBoardColor(color)) this.#patch(id, { background: color });
+  }
+
+  /** A Page's own color, or `null` to follow the Story's again. */
+  setPageBackground(
+    storyId: string,
+    pageId: string,
+    color: BoardColor | null,
+  ): void {
+    if (color === null || isBoardColor(color))
+      this.#patchPage(storyId, pageId, { background: color });
   }
 
   /** The largest the Text is shown on every Page of the Story. */

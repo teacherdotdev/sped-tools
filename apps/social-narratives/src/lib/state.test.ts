@@ -378,3 +378,30 @@ describe("Text Size", () => {
     expect(reload().find(id)!.textSize).toBe("small");
   });
 });
+
+describe("Background Color", () => {
+  it("starts white, and a Page follows the Story until it picks its own", () => {
+    const { app, reload } = setup();
+    const id = app.create()!;
+    const page = app.find(id)!.pages[0].id;
+    expect(app.find(id)!.background).toBe("white");
+    app.setBackground(id, "blue");
+    app.setPageBackground(id, page, "yellow");
+    app.setBackground(id, "nope" as never);
+    let again = reload().find(id)!;
+    expect(again.background).toBe("blue");
+    expect(again.pages[0].background).toBe("yellow");
+    app.setPageBackground(id, page, null);
+    again = reload().find(id)!;
+    expect(again.pages[0].background).toBeNull();
+  });
+
+  it("never changes a Story when High Contrast is turned on", () => {
+    const { app } = setup();
+    const id = app.create()!;
+    app.setBackground(id, "green");
+    const before = JSON.stringify(app.find(id));
+    app.setHighContrast(true);
+    expect(JSON.stringify(app.find(id))).toBe(before);
+  });
+});

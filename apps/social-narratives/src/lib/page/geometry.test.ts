@@ -1,3 +1,7 @@
+import {
+  BOARD_COLORS,
+  BOARD_TEXT_COLORS,
+} from "@sped-tools/shared/colors/boardColors.ts";
 import { describe, expect, it } from "vitest";
 import { blankPage } from "#lib/story.ts";
 import type { Page, Story, TextSize } from "#lib/types.ts";
@@ -294,5 +298,36 @@ describe("fitting a picture in its box", () => {
     const box = { x: 0, y: 0, w: 200, h: 100 };
     expect(containIn(box, 100, 100)).toEqual({ x: 50, y: 0, w: 100, h: 100 });
     expect(containIn(box, 400, 100)).toEqual({ x: 0, y: 25, w: 200, h: 50 });
+  });
+});
+
+describe("Background Color", () => {
+  const hexOf = (id: string) => BOARD_COLORS.find((c) => c.id === id)!.hex;
+
+  it("uses the Story's color", () => {
+    expect(draw({}, { background: "blue" }).background).toBe(hexOf("blue"));
+  });
+
+  it("uses a Page's own color over the Story's", () => {
+    expect(
+      draw({ background: "yellow" }, { background: "blue" }).background,
+    ).toBe(hexOf("yellow"));
+  });
+
+  it("picks readable text for every palette color", () => {
+    for (const color of BOARD_COLORS) {
+      const drawing = draw({}, { background: color.id });
+      expect(drawing.textColor).toBe(BOARD_TEXT_COLORS[color.text]);
+    }
+  });
+
+  it("is black with white text in High Contrast, whatever the colors", () => {
+    const drawing = draw(
+      { background: "yellow" },
+      { background: "blue" },
+      { highContrast: true },
+    );
+    expect(drawing.background).toBe("#000000");
+    expect(drawing.textColor).toBe("#ffffff");
   });
 });
