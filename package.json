@@ -11,6 +11,7 @@
     "dev:token-board": "bun --filter token-board dev",
     "dev:visual-timetable": "bun --filter visual-timetable dev",
     "dev:choice-board": "bun --filter choice-board dev",
+    "dev:social-narratives": "bun --filter social-narratives dev",
     "check": "bun --filter '*' check",
     "lint": "bun --filter '*' lint",
     "test": "bun --filter '*' test",

@@ -25,3 +25,6 @@ vite.config.ts.timestamp-*
 # Design notes (glossaries and decision records), kept on this machine only
 GLOSSARY.md
 **/docs/adr/
+
+# Working notes and tickets
+.scratch/

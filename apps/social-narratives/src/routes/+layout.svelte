@@ -1,0 +1,22 @@
+<script lang="ts">
+  import "./layout.css";
+  import { applyHighContrast } from "@sped-tools/shared/highContrast.ts";
+  import StorageNotice from "@sped-tools/shared/components/StorageNotice.svelte";
+  import favicon from "@sped-tools/shared/assets/apps/social-narratives.svg";
+  import { app } from "#lib/state.svelte.ts";
+  import type { LayoutProps } from "./$types";
+
+  let { children }: LayoutProps = $props();
+
+  // High contrast covers the whole page, so the symbol picker shows line art too.
+  $effect(() => applyHighContrast(app.settings.highContrast));
+</script>
+
+<svelte:head>
+  <link rel="icon" href={favicon} />
+</svelte:head>
+
+{@render children()}
+
+<!-- Once per device, on opening the Story List or adding a photo: keep a backup. -->
+<StorageNotice things="stories" />
