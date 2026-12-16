@@ -73,7 +73,15 @@ export class BackupFlow {
 
   async add(backup: OpenedBackup, choice: "replace" | "keep-both") {
     this.asking = null;
-    const result = await addAccountBackup(backup, choice);
+    let result: Awaited<ReturnType<typeof addAccountBackup>>;
+    try {
+      result = await addAccountBackup(backup, choice);
+    } catch {
+      this.message = "";
+      this.problem =
+        "The backup couldn't be added. This browser may be out of space, or blocking storage for this site. Try again.";
+      return;
+    }
     const parts = [];
     if (result.added)
       parts.push(`added ${count(result.added, "story", "stories")}`);

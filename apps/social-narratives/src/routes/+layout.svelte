@@ -2,6 +2,8 @@
   import "./layout.css";
   import { applyHighContrast } from "@sped-tools/shared/highContrast.ts";
   import { keepRecolored } from "@sped-tools/shared/arasaac/saved.ts";
+  import { page } from "$app/state";
+  import HelpButton from "@sped-tools/shared/components/HelpButton.svelte";
   import StorageNotice from "@sped-tools/shared/components/StorageNotice.svelte";
   import favicon from "@sped-tools/shared/assets/apps/social-narratives.svg";
   import { app } from "#lib/state.svelte.ts";
@@ -25,6 +27,11 @@
 </svelte:head>
 
 {@render children()}
+
+<!-- On every page but the Reading View, which is the child's full screen. -->
+{#if !page.route.id?.startsWith("/read")}
+  <HelpButton />
+{/if}
 
 <!-- Once per device, on opening the Story List or adding a photo: keep a backup. -->
 <StorageNotice things="stories" />

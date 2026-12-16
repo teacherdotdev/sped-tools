@@ -32,5 +32,7 @@ come from `packages/shared`.
 The font is Atkinson Hyperlegible (`static/fonts`, SIL Open Font License), so the
 screen and the PDF measure text with the same file.
 
-Analytics: Cloudflare Web Analytics loads only when `CF_BEACON_TOKEN` is set at
-build time (declared in `src/env.ts`), on the **Production** Vercel environment only.
+Hosting: Cloudflare Workers, as static files (`wrangler.jsonc` names the Worker
+`social-narratives` and serves `build/`). Analytics: Cloudflare injects the Web
+Analytics beacon into the pages it serves, so the app carries no analytics code;
+local and preview runs count no visits.

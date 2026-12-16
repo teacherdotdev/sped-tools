@@ -140,12 +140,13 @@
         <ExportButton
           {story}
           class="{toolButton} shrink-0 bg-accent text-white active:bg-accent-dark disabled:opacity-60"
+          labelClass="max-sm:sr-only"
         />
       </div>
     </header>
 
     <div
-      class="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[11rem_minmax(0,1fr)_16rem] lg:grid-rows-1"
+      class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[11rem_minmax(0,1fr)_16rem] lg:grid-rows-1"
     >
       <div
         class="border-b border-slate-200 bg-slate-100 lg:border-r lg:border-b-0"
@@ -201,7 +202,7 @@
 
       <aside
         aria-label="This page"
-        class="overflow-y-auto border-t border-slate-200 bg-white p-4 lg:border-t-0 lg:border-l"
+        class="overflow-y-auto border-t border-slate-200 bg-white p-4 pb-20 lg:border-t-0 lg:border-l lg:pb-4"
       >
         {#if current}
           <PagePanel

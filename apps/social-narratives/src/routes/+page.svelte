@@ -6,6 +6,7 @@
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import UndoToast from "@sped-tools/shared/components/UndoToast.svelte";
   import { appName } from "@sped-tools/shared/app.ts";
+  import teacherDevLogo from "@sped-tools/shared/assets/teacher-dev-logo.svg";
   import logo from "@sped-tools/shared/assets/apps/social-narratives.svg";
   import BackupMenu from "#lib/components/BackupMenu.svelte";
   import ExportButton from "#lib/components/ExportButton.svelte";
@@ -197,6 +198,30 @@
       </ul>
     {/if}
   </main>
+
+  <footer
+    class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 px-5 pt-4 pb-20 text-sm text-slate-500"
+  >
+    <a
+      href="https://teacher.dev"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center gap-2 hover:text-accent-dark hover:underline hover:underline-offset-4"
+    >
+      <img src={teacherDevLogo} alt="" width="24" height="24" />
+      Built by teacher.dev
+    </a>
+    <a
+      href={resolve("/about")}
+      class="hover:text-accent-dark hover:underline hover:underline-offset-4"
+      >About</a
+    >
+    <a
+      href={resolve("/privacy")}
+      class="hover:text-accent-dark hover:underline hover:underline-offset-4"
+      >Privacy</a
+    >
+  </footer>
 </div>
 
 {#if deleted}

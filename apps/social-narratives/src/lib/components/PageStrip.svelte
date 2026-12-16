@@ -63,7 +63,7 @@
 <nav aria-label="Pages" class="min-h-0 min-w-0">
   <ol
     {@attach drag.list}
-    class="relative flex gap-3 overflow-x-auto p-3 lg:h-full lg:flex-col lg:overflow-x-visible lg:overflow-y-auto"
+    class="relative flex gap-3 overflow-x-auto p-3 lg:h-full lg:flex-col lg:overflow-x-visible lg:overflow-y-auto lg:pb-20"
   >
     {#each shown as page (page.id)}
       {@const i = story.pages.indexOf(page)}
@@ -110,6 +110,7 @@
         {#if !drag.dragId}
           <button
             type="button"
+            data-no-drag
             class="{action} {current
               ? touchShown
               : ''} top-1.5 hover:text-red-700 lg:top-2"
@@ -121,6 +122,7 @@
           </button>
           <button
             type="button"
+            data-no-drag
             class="{action} {current ? touchShown : ''} bottom-1.5 lg:bottom-2"
             aria-label="Duplicate page {i + 1}"
             title="Duplicate"

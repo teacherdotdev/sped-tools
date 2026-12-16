@@ -84,9 +84,14 @@
     class={className}
     aria-haspopup="menu"
     aria-expanded={open}
-    disabled={flow.busy !== null}
-    onclick={() => (open ? close(false) : openAt("first"))}
+    aria-disabled={flow.busy !== null}
+    onclick={() => {
+      if (flow.busy) return;
+      if (open) close(false);
+      else void openAt("first");
+    }}
     onkeydown={(event) => {
+      if (flow.busy) return;
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         void openAt(event.key === "ArrowDown" ? "first" : "last");
@@ -130,7 +135,7 @@
         title={empty ? "There are no stories to back up yet" : undefined}
         onclick={() => {
           if (empty) return;
-          close(false);
+          close(); // back to the Backup button, which says the backup is being made
           void flow.save();
         }}
       >

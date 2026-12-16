@@ -12,11 +12,14 @@
   let {
     story,
     compact = false,
+    labelClass = "",
     class: className = "",
   }: {
     story: Story;
     /** Just the icon (in the Story List), with the words for screen readers. */
     compact?: boolean;
+    /** Classes for the words, e.g. to keep them only for screen readers on a phone. */
+    labelClass?: string;
     class?: string;
   } = $props();
 
@@ -49,7 +52,9 @@
     onclick={save}
   >
     <Icon name="download" class="size-5" />
-    {#if !compact}{busy ? "Saving…" : "Save as PDF"}{/if}
+    {#if !compact}<span class={labelClass}
+        >{busy ? "Saving…" : "Save as PDF"}</span
+      >{/if}
   </button>
   {#if failed}
     <span role="alert" class="text-sm font-semibold text-red-700">

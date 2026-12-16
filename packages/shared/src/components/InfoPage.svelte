@@ -39,7 +39,8 @@
     </div>
   </header>
 
-  <main class="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+  <!-- Bottom room so a fixed help button never covers the last lines. -->
+  <main class="mx-auto flex max-w-3xl flex-col gap-5 px-4 pt-6 pb-24">
     <div class="px-1">
       <h1 class="text-3xl font-bold text-slate-800">{title}</h1>
       <p class="mt-1 text-slate-600">{lede}</p>
