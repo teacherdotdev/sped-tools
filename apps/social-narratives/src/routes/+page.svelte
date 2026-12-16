@@ -6,6 +6,8 @@
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import UndoToast from "@sped-tools/shared/components/UndoToast.svelte";
   import { appName } from "@sped-tools/shared/app.ts";
+  import Modal from "@sped-tools/shared/components/Modal.svelte";
+  import AccountBackupPanel from "#lib/components/AccountBackupPanel.svelte";
   import ExportButton from "#lib/components/ExportButton.svelte";
   import OpenStoryPdf from "#lib/components/OpenStoryPdf.svelte";
   import PageView from "#lib/components/PageView.svelte";
@@ -19,6 +21,7 @@
   let deleted = $state<DeletedStory | null>(null);
   /** Says which Story a PDF just brought in. */
   let opened = $state<string | null>(null);
+  let backupOpen = $state(false);
 
   function newStory() {
     const id = app.create();
@@ -49,16 +52,24 @@
 <div class="min-h-screen-safe bg-board-bg text-slate-800">
   <header class="border-b border-slate-200 bg-white">
     <div class="mx-auto flex max-w-6xl items-center gap-2 px-2 py-2 sm:px-4">
-      <BrandMenu buttonClass="hover:bg-slate-100" />
-      <h1 class="text-xl font-bold">{appName()}</h1>
+      <h1 class="pl-2 text-xl font-bold">{appName()}</h1>
+      <button
+        type="button"
+        class="ml-auto inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3 font-semibold text-slate-700 hover:bg-slate-100 active:bg-slate-200"
+        onclick={() => (backupOpen = true)}
+      >
+        <Icon name="download" class="size-5" />
+        Backup
+      </button>
       <a
         href={resolve("/settings")}
-        class="{icon} ml-auto"
+        class={icon}
         aria-label="Settings"
         title="Settings"
       >
         <Icon name="gear" class="size-6" />
       </a>
+      <BrandMenu buttonClass="hover:bg-slate-100" align="right" />
     </div>
   </header>
 
@@ -190,6 +201,14 @@
     {/if}
   </main>
 </div>
+
+{#if backupOpen}
+  <Modal title="Backup" size="small" onclose={() => (backupOpen = false)}>
+    <div class="overflow-y-auto px-5">
+      <AccountBackupPanel />
+    </div>
+  </Modal>
+{/if}
 
 {#if deleted}
   {@const story = deleted}
