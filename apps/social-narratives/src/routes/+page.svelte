@@ -6,6 +6,7 @@
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import UndoToast from "@sped-tools/shared/components/UndoToast.svelte";
   import { appName } from "@sped-tools/shared/app.ts";
+  import logo from "@sped-tools/shared/assets/apps/social-narratives.svg";
   import BackupMenu from "#lib/components/BackupMenu.svelte";
   import ExportButton from "#lib/components/ExportButton.svelte";
   import OpenStoryPdf from "#lib/components/OpenStoryPdf.svelte";
@@ -52,7 +53,10 @@
 <div class="min-h-screen-safe bg-board-bg text-slate-800">
   <header class="border-b border-slate-200 bg-white">
     <div class="mx-auto flex max-w-6xl items-center gap-2 px-2 py-2 sm:px-4">
-      <h1 class="pl-2 text-xl font-bold">{appName()}</h1>
+      <h1 class="flex items-center gap-2 pl-2 text-xl font-bold">
+        <img src={logo} alt="" width="32" height="32" class="size-8" />
+        {appName()}
+      </h1>
       <a
         href={resolve("/settings")}
         class="{icon} ml-auto"
