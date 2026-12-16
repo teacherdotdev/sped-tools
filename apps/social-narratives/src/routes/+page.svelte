@@ -6,8 +6,7 @@
   import Icon from "@sped-tools/shared/components/Icon.svelte";
   import UndoToast from "@sped-tools/shared/components/UndoToast.svelte";
   import { appName } from "@sped-tools/shared/app.ts";
-  import Modal from "@sped-tools/shared/components/Modal.svelte";
-  import AccountBackupPanel from "#lib/components/AccountBackupPanel.svelte";
+  import BackupMenu from "#lib/components/BackupMenu.svelte";
   import ExportButton from "#lib/components/ExportButton.svelte";
   import OpenStoryPdf from "#lib/components/OpenStoryPdf.svelte";
   import PageView from "#lib/components/PageView.svelte";
@@ -21,7 +20,6 @@
   let deleted = $state<DeletedStory | null>(null);
   /** Says which Story a PDF just brought in. */
   let opened = $state<string | null>(null);
-  let backupOpen = $state(false);
 
   function newStory() {
     const id = app.create();
@@ -41,6 +39,8 @@
 
   const primary =
     "inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-accent px-5 font-semibold text-white active:bg-accent-dark disabled:opacity-40";
+  const secondary =
+    "inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-slate-300 bg-white px-5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60";
   const icon =
     "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 active:bg-slate-200";
 </script>
@@ -53,17 +53,9 @@
   <header class="border-b border-slate-200 bg-white">
     <div class="mx-auto flex max-w-6xl items-center gap-2 px-2 py-2 sm:px-4">
       <h1 class="pl-2 text-xl font-bold">{appName()}</h1>
-      <button
-        type="button"
-        class="ml-auto inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3 font-semibold text-slate-700 hover:bg-slate-100 active:bg-slate-200"
-        onclick={() => (backupOpen = true)}
-      >
-        <Icon name="download" class="size-5" />
-        Backup
-      </button>
       <a
         href={resolve("/settings")}
-        class={icon}
+        class="{icon} ml-auto"
         aria-label="Settings"
         title="Settings"
       >
@@ -77,8 +69,9 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-2xl font-bold">Your stories</h2>
       <div class="flex flex-wrap items-center gap-2">
+        <BackupMenu class={secondary} />
         <OpenStoryPdf
-          class="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-slate-300 bg-white px-5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          class={secondary}
           onadded={(story) =>
             (opened = `“${displayTitle(story)}” is in your stories, ready to edit.`)}
         />
@@ -201,14 +194,6 @@
     {/if}
   </main>
 </div>
-
-{#if backupOpen}
-  <Modal title="Backup" size="small" onclose={() => (backupOpen = false)}>
-    <div class="overflow-y-auto px-5">
-      <AccountBackupPanel />
-    </div>
-  </Modal>
-{/if}
 
 {#if deleted}
   {@const story = deleted}

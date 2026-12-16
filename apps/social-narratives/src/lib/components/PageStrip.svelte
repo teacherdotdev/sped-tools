@@ -2,9 +2,8 @@
   Thumbnails of every Page in the Builder, in order: click one to show it, or drag
   it to a new place (a finger presses and holds first, so a swipe still scrolls).
   Down the side on a wide screen, across the top on a narrower one. Ends with
-  "Add page". The Page on show has its actions under its thumbnail: move it
-  earlier or later (for keyboard users, and anyone who'd rather not drag),
-  duplicate it, delete it.
+  "Add page". The Page on show has two buttons on its thumbnail: delete at the
+  top right, duplicate at the bottom right.
 -->
 <script lang="ts">
   import Icon from "@sped-tools/shared/components/Icon.svelte";
@@ -33,8 +32,9 @@
     ondelete: () => void;
   } = $props();
 
+  /** Sits on the thumbnail's right edge; the caller adds top or bottom. */
   const action =
-    "inline-flex h-9 min-w-0 flex-1 items-center justify-center rounded-full text-slate-700 hover:bg-slate-200 disabled:opacity-30 disabled:hover:bg-transparent";
+    "absolute right-1.5 inline-flex size-7 lg:right-2 lg:size-8 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow ring-1 ring-slate-300 hover:bg-white disabled:hidden";
 
   const drag = new DragToReorder({
     ids: () => story.pages.map((page) => page.id),
@@ -66,8 +66,8 @@
       {@const lifted = drag.dragId === page.id}
       <li
         data-id={page.id}
-        class="w-32 shrink-0 lg:w-full {lifted
-          ? 'relative z-10 cursor-grabbing drop-shadow-xl'
+        class="relative w-32 shrink-0 self-start lg:w-full {lifted
+          ? 'z-10 cursor-grabbing drop-shadow-xl'
           : ''}"
         animate:flip={{ duration: lifted || reduceMotion ? 0 : 200 }}
       >
@@ -102,53 +102,25 @@
           </span>
         </button>
         {#if current && !drag.dragId}
-          <div
-            role="group"
-            aria-label="Page {i + 1}"
-            class="mt-1 flex gap-0.5 lg:pl-7"
+          <button
+            type="button"
+            class="{action} top-1.5 hover:text-red-700 lg:top-2"
+            aria-label="Delete page {i + 1}"
+            title="Delete"
+            onclick={ondelete}
           >
-            <button
-              type="button"
-              class={action}
-              aria-label="Move page {i + 1} earlier"
-              title="Move earlier"
-              disabled={i === 0}
-              onclick={() => app.movePage(story.id, i, i - 1)}
-            >
-              <Icon name="back" class="size-5 lg:hidden" />
-              <Icon name="up" class="size-5 max-lg:hidden" />
-            </button>
-            <button
-              type="button"
-              class={action}
-              aria-label="Move page {i + 1} later"
-              title="Move later"
-              disabled={i === story.pages.length - 1}
-              onclick={() => app.movePage(story.id, i, i + 1)}
-            >
-              <Icon name="forward" class="size-5 lg:hidden" />
-              <Icon name="down" class="size-5 max-lg:hidden" />
-            </button>
-            <button
-              type="button"
-              class={action}
-              aria-label="Duplicate page {i + 1}"
-              title="Duplicate"
-              disabled={!canAdd}
-              onclick={onduplicate}
-            >
-              <Icon name="copy" class="size-5" />
-            </button>
-            <button
-              type="button"
-              class={action}
-              aria-label="Delete page {i + 1}"
-              title="Delete"
-              onclick={ondelete}
-            >
-              <Icon name="trash" class="size-5" />
-            </button>
-          </div>
+            <Icon name="trash" class="size-4" />
+          </button>
+          <button
+            type="button"
+            class="{action} bottom-1.5 lg:bottom-2"
+            aria-label="Duplicate page {i + 1}"
+            title="Duplicate"
+            disabled={!canAdd}
+            onclick={onduplicate}
+          >
+            <Icon name="copy" class="size-4" />
+          </button>
         {/if}
       </li>
     {/each}
