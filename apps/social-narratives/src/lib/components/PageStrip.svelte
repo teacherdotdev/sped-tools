@@ -2,7 +2,7 @@
   Thumbnails of every Page in the Builder, in order: click one to show it, or drag
   it to a new place (a finger presses and holds first, so a swipe still scrolls).
   Down the side on a wide screen, across the top on a narrower one. Ends with
-  "Add page". The Page on show has two buttons on its thumbnail: delete at the
+  "Add page". Pointing at a thumbnail shows two buttons on it: delete at the
   top right, duplicate at the bottom right.
 -->
 <script lang="ts">
@@ -28,13 +28,19 @@
     canAdd: boolean;
     onshow: (pageId: string) => void;
     onadd: () => void;
-    onduplicate: () => void;
-    ondelete: () => void;
+    onduplicate: (pageId: string) => void;
+    ondelete: (pageId: string) => void;
   } = $props();
 
-  /** Sits on the thumbnail's right edge; the caller adds top or bottom. */
+  /**
+   * Sits on the thumbnail's right edge (the caller adds top or bottom). Hidden
+   * until the thumbnail is pointed at or a button is tabbed to; a touch screen
+   * can't point, so there the Page on show keeps its buttons showing.
+   */
   const action =
-    "absolute right-1.5 inline-flex size-7 lg:right-2 lg:size-8 items-center justify-center rounded-full text-slate-800 drop-shadow-[0_0_1.5px_white] hover:bg-white/80 disabled:hidden";
+    "absolute right-1.5 inline-flex size-8 items-center justify-center rounded-full bg-white text-slate-700 shadow-md ring-1 ring-slate-900/10 pointer-events-none opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 hover:bg-slate-50 disabled:hidden lg:right-2";
+  const touchShown =
+    "[@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100";
 
   const drag = new DragToReorder({
     ids: () => story.pages.map((page) => page.id),
@@ -66,7 +72,7 @@
       {@const lifted = drag.dragId === page.id}
       <li
         data-id={page.id}
-        class="relative w-32 shrink-0 self-start lg:w-full {lifted
+        class="group relative w-32 shrink-0 self-start lg:w-full {lifted
           ? 'z-10 cursor-grabbing drop-shadow-xl'
           : ''}"
         animate:flip={{ duration: lifted || reduceMotion ? 0 : 200 }}
@@ -101,23 +107,25 @@
             {/if}
           </span>
         </button>
-        {#if current && !drag.dragId}
+        {#if !drag.dragId}
           <button
             type="button"
-            class="{action} top-1.5 hover:text-red-700 lg:top-2"
+            class="{action} {current
+              ? touchShown
+              : ''} top-1.5 hover:text-red-700 lg:top-2"
             aria-label="Delete page {i + 1}"
             title="Delete"
-            onclick={ondelete}
+            onclick={() => ondelete(page.id)}
           >
             <Icon name="trash" class="size-4" />
           </button>
           <button
             type="button"
-            class="{action} bottom-1.5 lg:bottom-2"
+            class="{action} {current ? touchShown : ''} bottom-1.5 lg:bottom-2"
             aria-label="Duplicate page {i + 1}"
             title="Duplicate"
             disabled={!canAdd}
-            onclick={onduplicate}
+            onclick={() => onduplicate(page.id)}
           >
             <Icon name="copy" class="size-4" />
           </button>

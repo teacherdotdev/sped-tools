@@ -50,17 +50,20 @@
     if (id) chosenPageId = id;
   }
 
-  function deletePage() {
-    if (!story || !current) return;
-    const index = currentIndex;
-    deletedPage = app.removePage(story.id, current.id);
+  /** Delete a Page; if it was the one on show, show its neighbour instead. */
+  function deletePage(pageId: string) {
+    if (!story) return;
+    const index = story.pages.findIndex((p) => p.id === pageId);
+    const wasShown = pageId === current?.id;
+    deletedPage = app.removePage(story.id, pageId);
+    if (!wasShown) return;
     const pages = app.find(story.id)?.pages ?? [];
     chosenPageId = pages[Math.min(index, pages.length - 1)]?.id ?? "";
   }
 
-  function duplicatePage() {
-    if (!story || !current) return;
-    const id = app.duplicatePage(story.id, current.id);
+  function duplicatePage(pageId: string) {
+    if (!story) return;
+    const id = app.duplicatePage(story.id, pageId);
     if (id) chosenPageId = id;
   }
 
