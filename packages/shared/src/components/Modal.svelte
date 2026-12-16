@@ -13,6 +13,7 @@
     title,
     onclose,
     size = "large",
+    closeLabel = "Close",
     children,
     footer,
   }: {
@@ -20,6 +21,8 @@
     onclose: () => void;
     /** "large" fills most of the screen; "small" is a compact centred card. */
     size?: "large" | "small";
+    /** The close button's name, e.g. "Close help". */
+    closeLabel?: string;
     children: Snippet;
     footer?: Snippet;
   } = $props();
@@ -29,12 +32,16 @@
 
   const sheet = Symbol();
 
+  // What had focus before the sheet opened, so closing it can go back there. Read
+  // now, before the sheet's contents mount: a child that takes focus (a search
+  // box) would otherwise be taken for the opener.
+  const previous =
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+
   onMount(() => {
     openSheets.push(sheet);
-    const previous =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
     // Let a child (e.g. an autofocus input) take focus first; otherwise focus the
     // element marked `data-autofocus` (e.g. the selected choice), or the sheet itself.
     if (!panel.contains(document.activeElement)) {
@@ -102,7 +109,7 @@
         type="button"
         class="inline-flex size-12 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 active:bg-slate-200"
         onclick={onclose}
-        aria-label="Close"
+        aria-label={closeLabel}
       >
         <Icon name="close" class="size-7" />
       </button>

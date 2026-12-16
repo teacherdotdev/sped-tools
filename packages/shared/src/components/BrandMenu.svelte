@@ -8,7 +8,14 @@
   import { resolve } from "$app/paths";
   import logo from "../assets/teacher-dev-logo.svg";
 
-  let { buttonClass = "" }: { buttonClass?: string } = $props();
+  let {
+    buttonClass = "",
+    align = "left",
+  }: {
+    buttonClass?: string;
+    /** Which edge the card lines up with: "right" when the mark sits top right. */
+    align?: "left" | "right";
+  } = $props();
 
   /** Pointing at it is enough on a desktop; nothing has to be clicked. */
   let hovering = $state(false);
@@ -70,7 +77,9 @@
        pointer crosses it without leaving the menu and closing it. -->
   <div
     id="brand-menu-panel"
-    class={open ? "absolute top-full left-0 z-30 pt-2" : "sr-only"}
+    class={open
+      ? `absolute top-full z-30 pt-2 ${align === "right" ? "right-0" : "left-0"}`
+      : "sr-only"}
   >
     <!-- A white card on every board, so its links keep the usual blue focus ring
          rather than the board's white or dark one. -->

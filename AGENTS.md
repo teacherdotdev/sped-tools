@@ -12,6 +12,7 @@ A Bun workspace. Each app is its own SvelteKit site with its own Vercel project 
 | `apps/token-board`      | `token-board`        | Token Board              |
 | `apps/visual-timetable` | `visual-timetable`   | visualtimetable.org      |
 | `apps/choice-board`     | `choice-board`       | choiceboard.org          |
+| `apps/social-narratives` | `social-narratives` | socialnarratives.org     |
 | `packages/shared`       | `@sped-tools/shared` | (code used by every app) |
 
 - Code that more than one app needs lives in `packages/shared` (see its README). Import it as `@sped-tools/shared/<path>`, e.g. `@sped-tools/shared/components/Modal.svelte`.

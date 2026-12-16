@@ -8,7 +8,7 @@
   );
 </script>
 
-<ul class="grid gap-3 @xl:grid-cols-3">
+<ul class="grid gap-3 @xl:grid-cols-2">
   {#each others as id (id)}
     {@const site = APP_SITES[id]}
     <li>
@@ -16,7 +16,7 @@
         href="https://{site.domain}"
         target="_blank"
         rel="noopener"
-        class="group flex h-full items-start gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-900/5 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-slate-900/10 focus-visible:outline-3 focus-visible:outline-blue-700 motion-reduce:transition-none motion-reduce:hover:translate-y-0 @xl:flex-col @xl:gap-3"
+        class="group flex h-full items-start gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-900/5 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-slate-900/10 focus-visible:outline-3 focus-visible:outline-blue-700 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       >
         <img
           src={APP_ICONS[id]}

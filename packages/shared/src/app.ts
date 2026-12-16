@@ -12,6 +12,7 @@ export const APP_NAMES = {
   "token-board": "Token Board",
   "visual-timetable": "Visual Timetable",
   "choice-board": "Choice Board",
+  "social-narratives": "Social Narratives",
 } as const;
 
 export type AppId = keyof typeof APP_NAMES;
@@ -36,6 +37,10 @@ export const APP_SITES: Record<AppId, { domain: string; pitch: string }> = {
   "choice-board": {
     domain: "choiceboard.org",
     pitch: "Students make a choice by tapping a picture.",
+  },
+  "social-narratives": {
+    domain: "socialnarratives.org",
+    pitch: "Short picture stories that show what's going to happen.",
   },
 };
 

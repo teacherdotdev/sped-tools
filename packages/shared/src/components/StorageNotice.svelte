@@ -13,7 +13,12 @@
   } from "../storageNotice.svelte.ts";
   import Modal from "./Modal.svelte";
 
-  const things = savedConfig()?.many ?? "boards";
+  let {
+    things = savedConfig()?.many ?? "boards",
+  }: {
+    /** What the app keeps, e.g. "stories", when it isn't in `savedConfig()`. */
+    things?: string;
+  } = $props();
   const close = closeStorageNotice;
 </script>
 

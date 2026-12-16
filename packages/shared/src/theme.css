@@ -42,9 +42,26 @@
     touch-action: manipulation;
   }
 
-  button:not(:disabled),
-  [role="button"]:not(:disabled) {
+  /* Tailwind v4 leaves buttons on the default arrow: everything clickable
+     shows the pointer, and anything switched off says so. */
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="radio"],
+  summary,
+  label[for],
+  select,
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"] {
     cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
   }
 
   img {

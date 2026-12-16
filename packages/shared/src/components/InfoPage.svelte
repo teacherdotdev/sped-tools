@@ -9,8 +9,15 @@
   let {
     title,
     lede,
+    backLabel = "Back to board",
     children,
-  }: { title: string; lede: string; children: Snippet } = $props();
+  }: {
+    title: string;
+    lede: string;
+    /** The way home, e.g. "Back to stories". */
+    backLabel?: string;
+    children: Snippet;
+  } = $props();
 </script>
 
 <svelte:head>
@@ -27,12 +34,13 @@
         class="inline-flex min-h-11 items-center gap-1 rounded-full pr-4 pl-2 font-semibold text-slate-600 active:bg-slate-100"
       >
         <Icon name="back" class="size-6" />
-        Back to board
+        {backLabel}
       </a>
     </div>
   </header>
 
-  <main class="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+  <!-- Bottom room so a fixed help button never covers the last lines. -->
+  <main class="mx-auto flex max-w-3xl flex-col gap-5 px-4 pt-6 pb-24">
     <div class="px-1">
       <h1 class="text-3xl font-bold text-slate-800">{title}</h1>
       <p class="mt-1 text-slate-600">{lede}</p>

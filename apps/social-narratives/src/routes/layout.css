@@ -1,0 +1,11 @@
+@import "@sped-tools/shared/theme.css";
+
+/* The one font Pages are drawn in, the same file the Story PDF embeds
+   (src/lib/page/font.ts), so the screen and the PDF break lines alike. */
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("/fonts/AtkinsonHyperlegible-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}

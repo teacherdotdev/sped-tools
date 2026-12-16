@@ -124,7 +124,7 @@
   </header>
 
   <div
-    class="mx-auto max-w-6xl px-4 pt-6 pb-10 sm:px-6 sm:pt-8 xl:grid xl:grid-cols-[13rem_minmax(0,1fr)] xl:gap-12"
+    class="mx-auto max-w-6xl px-4 pt-6 pb-24 sm:px-6 sm:pt-8 xl:grid xl:grid-cols-[13rem_minmax(0,1fr)] xl:gap-12"
   >
     <aside class="hidden xl:block">
       <nav aria-label="Settings sections" class="sticky top-24">

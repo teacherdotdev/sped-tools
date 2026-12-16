@@ -20,7 +20,12 @@
     | "list"
     | "copy"
     | "print"
-    | "grip";
+    | "grip"
+    | "book"
+    | "download"
+    | "upload"
+    | "forward"
+    | "help";
 </script>
 
 <script lang="ts">
@@ -110,5 +115,24 @@
       <circle cx="9" cy="18" r="1.6" />
       <circle cx="15" cy="18" r="1.6" />
     </g>
+  {:else if name === "help"}
+    <circle cx="12" cy="12" r="9.25" />
+    <path d="M9.4 9.2a2.7 2.7 0 0 1 5.25.9c0 1.8-2.65 2.4-2.65 4" />
+    <path d="M12 17.4h.01" />
+  {:else if name === "book"}
+    <path
+      d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"
+    />
+    <path d="M12 6.5v14" />
+  {:else if name === "download"}
+    <path d="M12 3v12" />
+    <path d="M7 10l5 5 5-5" />
+    <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+  {:else if name === "upload"}
+    <path d="M12 15V3" />
+    <path d="M7 8l5-5 5 5" />
+    <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+  {:else if name === "forward"}
+    <path d="M9 5l7 7-7 7" />
   {/if}
 </svg>
