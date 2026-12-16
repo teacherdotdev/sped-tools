@@ -1,9 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect x="1" y="4" width="30" height="24" rx="3.5" fill="#0d9488"/>
-  <rect x="4" y="7" width="11" height="11" rx="2" fill="#fbbf24"/>
-  <circle cx="9.5" cy="11" r="2" fill="#ffffff"/>
-  <path d="M5.5 17l3-3.5 2.5 2 2-1.5 1.5 3z" fill="#ffffff"/>
-  <rect x="18" y="8.5" width="10" height="2.5" rx="1.25" fill="#ffffff"/>
-  <rect x="18" y="13.5" width="7.5" height="2.5" rx="1.25" fill="#ffffff"/>
-  <rect x="4" y="21.5" width="24" height="3" rx="1.5" fill="#ffffff" opacity="0.6"/>
+  <defs>
+    <path id="sn-pages" d="M15 8.5 C11.5 5.3 7.5 4.6 3.5 5 L3.5 23.5 C7.5 23.2 11.5 24 15 26.5 Z M17 8.5 C20.5 5.3 24.5 4.6 28.5 5 L28.5 23.5 C24.5 23.2 20.5 24 17 26.5 Z"/>
+    <clipPath id="sn-clip"><use href="#sn-pages"/></clipPath>
+  </defs>
+  <path d="M16 6 C12 2.5 7.5 2 2.5 2.5 Q1 2.7 1 4.2 L1 25 Q1 26.5 2.5 26.3 C7.5 25.8 12 26.5 16 29.5 C20 26.5 24.5 25.8 29.5 26.3 Q31 26.5 31 25 L31 4.2 Q31 2.7 29.5 2.5 C24.5 2 20 2.5 16 6 Z" fill="#1d6fd8"/>
+  <use href="#sn-pages" fill="#ffffff"/>
+  <g clip-path="url(#sn-clip)">
+    <circle cx="10" cy="14" r="4.5" fill="#fbbf24"/>
+    <path d="M0 20 C7 15 13 13.5 19 14 C24 14.5 28 16 32 18 L32 32 L0 32 Z" fill="#16a34a"/>
+  </g>
+  <use href="#sn-pages" fill="none" stroke="#1d6fd8" stroke-width="1" stroke-miterlimit="10"/>
 </svg>
