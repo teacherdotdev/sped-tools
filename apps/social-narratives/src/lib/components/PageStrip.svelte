@@ -34,7 +34,7 @@
 
   /** Sits on the thumbnail's right edge; the caller adds top or bottom. */
   const action =
-    "absolute right-1.5 inline-flex size-7 lg:right-2 lg:size-8 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow ring-1 ring-slate-300 hover:bg-white disabled:hidden";
+    "absolute right-1.5 inline-flex size-7 lg:right-2 lg:size-8 items-center justify-center rounded-full text-slate-800 drop-shadow-[0_0_1.5px_white] hover:bg-white/80 disabled:hidden";
 
   const drag = new DragToReorder({
     ids: () => story.pages.map((page) => page.id),
