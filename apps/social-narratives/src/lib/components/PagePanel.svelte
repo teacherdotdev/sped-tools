@@ -1,6 +1,7 @@
 <!--
-  The controls beside the Page in the Builder: its Layout, Pictures and Picture
-  Size, and deleting it. Each control changes only the Page on show. The app
+  The controls beside the Page in the Builder: its Layout, Pictures, Picture Size
+  and color. Moving, duplicating and deleting it are in the page list; the
+  Story's own settings are in Story Settings. Each control changes only the Page on show. The app
   arranges the Pictures itself; the Adult only chooses them and their order.
 -->
 <script lang="ts">
@@ -13,7 +14,6 @@
     type Page,
     type PictureSize,
     type Story,
-    type TextSize,
   } from "#lib/types.ts";
   import Choices from "./Choices.svelte";
   import ColorButton from "./ColorButton.svelte";
@@ -23,8 +23,6 @@
     page,
     number,
     onpicture,
-    onduplicate,
-    ondelete,
   }: {
     story: Story;
     page: Page;
@@ -32,8 +30,6 @@
     number: number;
     /** Choose the Picture for slot `index` (one past the last adds one). */
     onpicture: (index: number) => void;
-    onduplicate: () => void;
-    ondelete: () => void;
   } = $props();
 
   const LAYOUT_OPTIONS: { value: LayoutId; label: string }[] = [
@@ -45,13 +41,6 @@
     { value: "small", label: "Small" },
     { value: "medium", label: "Medium" },
     { value: "large", label: "Large" },
-  ];
-
-  const TEXT_SIZE_OPTIONS: { value: TextSize; label: string }[] = [
-    { value: "small", label: "Small" },
-    { value: "medium", label: "Medium" },
-    { value: "large", label: "Large" },
-    { value: "xlarge", label: "Extra large" },
   ];
 
   const textOnly = $derived(page.layout === "text");
@@ -215,86 +204,4 @@
         : undefined}
     />
   </section>
-
-  <section class="flex flex-col gap-2">
-    <h3 class={heading}>This page</h3>
-    <div class="flex flex-wrap gap-1">
-      <button
-        type="button"
-        class="{small} px-3"
-        disabled={number === 1}
-        onclick={() => app.movePage(story.id, number - 1, number - 2)}
-      >
-        <Icon name="up" class="size-5" />
-        Move earlier
-      </button>
-      <button
-        type="button"
-        class="{small} px-3"
-        disabled={number === story.pages.length}
-        onclick={() => app.movePage(story.id, number - 1, number)}
-      >
-        <Icon name="down" class="size-5" />
-        Move later
-      </button>
-      <button
-        type="button"
-        class="{small} px-3"
-        disabled={!app.canAddPage(story.id)}
-        onclick={onduplicate}
-      >
-        <Icon name="copy" class="size-5" />
-        Duplicate
-      </button>
-      <button type="button" class="{small} px-3" onclick={ondelete}>
-        <Icon name="trash" class="size-5" />
-        Delete
-      </button>
-    </div>
-  </section>
-
-  <div class="flex flex-col gap-6 border-t border-slate-200 pt-5">
-    <h2 class="font-bold">Whole story</h2>
-    <section class="flex flex-col gap-2">
-      <h3 class={heading}>Background color</h3>
-      <ColorButton
-        title="Color for the whole story"
-        color={story.background}
-        onselect={(color) => app.setBackground(story.id, color)}
-      />
-      {#if app.settings.highContrast}
-        <p class="text-xs text-slate-500">
-          High contrast is on, so every page shows black and white. Your colors
-          come back when it's turned off in Settings.
-        </p>
-      {/if}
-    </section>
-    <section class="flex flex-col gap-2">
-      <h3 class={heading}>Text size</h3>
-      <Choices
-        label="Text size"
-        class="grid grid-cols-2 gap-1.5"
-        options={TEXT_SIZE_OPTIONS}
-        value={story.textSize}
-        onchange={(size) => app.setTextSize(story.id, size)}
-      >
-        {#snippet picture(size: TextSize)}
-          <span
-            class="leading-none font-bold"
-            style:font-size={{
-              small: "0.8rem",
-              medium: "1rem",
-              large: "1.25rem",
-              xlarge: "1.55rem",
-            }[size]}
-            aria-hidden="true">Aa</span
-          >
-        {/snippet}
-      </Choices>
-      <p class="text-xs text-slate-500">
-        The largest the words get. A page with more words makes them smaller to
-        fit.
-      </p>
-    </section>
-  </div>
 </div>

@@ -16,6 +16,7 @@
   import PageEditor from "#lib/components/PageEditor.svelte";
   import PagePanel from "#lib/components/PagePanel.svelte";
   import PageStrip from "#lib/components/PageStrip.svelte";
+  import StorySettings from "#lib/components/StorySettings.svelte";
   import { drawingFor, font, useFont } from "#lib/page/drawings.svelte.ts";
   import { app, type DeletedPage } from "#lib/state.svelte.ts";
   import { displayTitle, UNTITLED } from "#lib/story.ts";
@@ -41,6 +42,7 @@
   let deletedPage = $state<DeletedPage | null>(null);
   /** The Picture slot being chosen for, while the picker is open. */
   let picking = $state<number | null>(null);
+  let settingsOpen = $state(false);
 
   function addPage() {
     if (!story) return;
@@ -54,6 +56,12 @@
     deletedPage = app.removePage(story.id, current.id);
     const pages = app.find(story.id)?.pages ?? [];
     chosenPageId = pages[Math.min(index, pages.length - 1)]?.id ?? "";
+  }
+
+  function duplicatePage() {
+    if (!story || !current) return;
+    const id = app.duplicatePage(story.id, current.id);
+    if (id) chosenPageId = id;
   }
 
   const toolButton =
@@ -109,6 +117,15 @@
             />
           </label>
         {/key}
+        <button
+          type="button"
+          class="{toolButton} shrink-0 border-2 border-slate-300 text-slate-700 hover:bg-slate-50"
+          onclick={() => (settingsOpen = true)}
+        >
+          <Icon name="gear" class="size-5" />
+          <span class="hidden md:inline">Story settings</span>
+          <span class="sr-only md:hidden">Story settings</span>
+        </button>
         <a
           href="{resolve('/read')}?id={encodeURIComponent(story.id)}&from=story"
           class="{toolButton} shrink-0 border-2 border-slate-300 text-slate-700 hover:bg-slate-50"
@@ -136,6 +153,8 @@
           canAdd={app.canAddPage(story.id)}
           onshow={(id) => (chosenPageId = id)}
           onadd={addPage}
+          onduplicate={duplicatePage}
+          ondelete={deletePage}
         />
       </div>
 
@@ -187,11 +206,6 @@
             page={current}
             number={currentIndex + 1}
             onpicture={(index) => (picking = index)}
-            onduplicate={() => {
-              const id = app.duplicatePage(story.id, current.id);
-              if (id) chosenPageId = id;
-            }}
-            ondelete={deletePage}
           />
         {/if}
       </aside>
@@ -222,6 +236,10 @@
         : undefined}
       onclose={() => (picking = null)}
     />
+  {/if}
+
+  {#if settingsOpen}
+    <StorySettings {story} onclose={() => (settingsOpen = false)} />
   {/if}
 
   {#if deletedPage}
