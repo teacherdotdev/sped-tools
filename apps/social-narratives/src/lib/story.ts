@@ -22,6 +22,9 @@ import {
 /** Shown wherever a Story has no Title yet. */
 export const UNTITLED = "Untitled story";
 
+/** Shown faintly on a Page in the Builder until it has Text. */
+export const EMPTY_PAGE_PROMPT = "Type what happens on this page";
+
 export const NEW_TEXT_SIZE: TextSize = "large";
 
 export function isLayoutId(value: unknown): value is LayoutId {

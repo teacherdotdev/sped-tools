@@ -19,7 +19,7 @@
   import StorySettings from "#lib/components/StorySettings.svelte";
   import { drawingFor, font, useFont } from "#lib/page/drawings.svelte.ts";
   import { app, type DeletedPage } from "#lib/state.svelte.ts";
-  import { displayTitle, UNTITLED } from "#lib/story.ts";
+  import { displayTitle, EMPTY_PAGE_PROMPT, UNTITLED } from "#lib/story.ts";
   import { MAX_TITLE_LENGTH } from "#lib/types.ts";
 
   useFont();
@@ -37,6 +37,15 @@
   );
   const drawing = $derived(
     story && current ? drawingFor(current, story) : null,
+  );
+  /**
+   * The faint words on a Page with no Text yet, laid out as if they were its Text,
+   * so they show the Page's Text Size and wrap and shrink the same way.
+   */
+  const placeholder = $derived(
+    story && current && drawing && drawing.text.lines.length === 0
+      ? drawingFor({ ...current, text: EMPTY_PAGE_PROMPT }, story)?.text
+      : undefined,
   );
 
   let deletedPage = $state<DeletedPage | null>(null);
@@ -175,6 +184,7 @@
                 page={current}
                 number={currentIndex + 1}
                 {drawing}
+                {placeholder}
                 lineArt={app.settings.highContrast}
                 ontext={(text) => app.setText(story.id, current.id, text)}
                 onpicture={(index) => (picking = index)}
