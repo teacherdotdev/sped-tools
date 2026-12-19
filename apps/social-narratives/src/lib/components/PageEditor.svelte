@@ -16,6 +16,7 @@
     LINE_HEIGHT,
     type Box,
     type PageDrawing,
+    type TextDrawing,
   } from "#lib/page/geometry.ts";
   import type { Page } from "#lib/types.ts";
   import PageView from "./PageView.svelte";
@@ -24,6 +25,7 @@
     page,
     number,
     drawing,
+    placeholder,
     lineArt,
     ontext,
     onpicture,
@@ -32,6 +34,8 @@
     /** Counted from 1, for what a screen reader hears. */
     number: number;
     drawing: PageDrawing;
+    /** Faint words laid out where a Page has no Text yet. */
+    placeholder?: TextDrawing;
     lineArt: boolean;
     ontext: (text: string) => void;
     /** Choose the Picture for slot `index` (one past the last adds a Picture). */
@@ -61,7 +65,7 @@
     pictures={page.pictures}
     {lineArt}
     hideText={editing}
-    placeholder={editing ? "" : "Type what happens on this page"}
+    placeholder={editing ? undefined : placeholder}
   >
     {#if page.layout !== "text" && page.pictures.length === 0}
       <!-- In the top margin, where words never go. Not part of the Page itself. -->

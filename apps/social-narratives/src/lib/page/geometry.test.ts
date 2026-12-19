@@ -21,12 +21,12 @@ const font = testFont.metrics;
 
 function draw(
   page: Partial<Page>,
-  story: Partial<Pick<Story, "textSize" | "background">> = {},
+  story: Partial<Pick<Story, "background">> = {},
   options: { paper?: "letter" | "a4"; highContrast?: boolean } = {},
 ): PageDrawing {
   return drawPage(
     { ...blankPage("p"), ...page },
-    { textSize: "large", background: "white", ...story },
+    { background: "white", ...story },
     { paper: "letter", highContrast: false, font, ...options },
   );
 }
@@ -60,14 +60,14 @@ describe("the Page's shape", () => {
 });
 
 describe("Text", () => {
-  it("is drawn at the Story's Text Size when it fits", () => {
+  it("is drawn at the Page's Text Size when it fits", () => {
     for (const textSize of [
       "small",
       "medium",
       "large",
       "xlarge",
     ] as TextSize[]) {
-      const drawing = draw({ text: "I am going to the zoo." }, { textSize });
+      const drawing = draw({ text: "I am going to the zoo.", textSize });
       expect(drawing.text.size).toBe(TEXT_SIZE_POINTS[textSize]);
       expect(drawing.text.crowded).toBe(false);
     }
@@ -105,7 +105,7 @@ describe("Text", () => {
       { length: 12 },
       () => "It is OK to feel scared.",
     ).join(" ");
-    const drawing = draw({ text }, { textSize: "xlarge" });
+    const drawing = draw({ text, textSize: "xlarge" });
     expect(drawing.text.size).toBeLessThan(TEXT_SIZE_POINTS.xlarge);
     expect(drawing.text.lines.map((l) => l.text).join(" ")).toBe(text);
     expect(inside(linesBox(drawing), drawing.textBox)).toBe(true);
@@ -144,10 +144,7 @@ describe("Text", () => {
 
   it("breaks a word too long for a line instead of cutting it off", () => {
     const word = "Supercalifragilisticexpialidocious".repeat(3);
-    const drawing = draw(
-      { layout: "text", text: word },
-      { textSize: "xlarge" },
-    );
+    const drawing = draw({ layout: "text", text: word, textSize: "xlarge" });
     expect(drawing.text.lines.map((l) => l.text).join("")).toBe(word);
     expect(inside(linesBox(drawing), drawing.textBox)).toBe(true);
   });

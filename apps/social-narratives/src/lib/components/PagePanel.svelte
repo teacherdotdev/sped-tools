@@ -1,7 +1,8 @@
 <!--
-  The controls beside the Page in the Builder: its Layout, Pictures, Picture Size
-  and color. Moving, duplicating and deleting it are in the page list; the
-  Story's own settings are in Story Settings. Each control changes only the Page on show. The app
+  The controls beside the Page in the Builder: its Layout, Pictures, Picture Size,
+  Text Size and color. Moving, duplicating and deleting it are in the page list; the
+  Story's Background Color is in Story Settings. Each control changes only the Page
+  on show. The app
   arranges the Pictures itself; the Adult only chooses them and their order.
 -->
 <script lang="ts">
@@ -14,6 +15,7 @@
     type Page,
     type PictureSize,
     type Story,
+    type TextSize,
   } from "#lib/types.ts";
   import Choices from "./Choices.svelte";
   import ColorButton from "./ColorButton.svelte";
@@ -41,6 +43,13 @@
     { value: "small", label: "Small" },
     { value: "medium", label: "Medium" },
     { value: "large", label: "Large" },
+  ];
+
+  const TEXT_SIZE_OPTIONS: { value: TextSize; label: string }[] = [
+    { value: "small", label: "Small" },
+    { value: "medium", label: "Medium" },
+    { value: "large", label: "Large" },
+    { value: "xlarge", label: "Extra large" },
   ];
 
   const textOnly = $derived(page.layout === "text");
@@ -191,6 +200,30 @@
       />
     </section>
   {/if}
+
+  <section class="flex flex-col gap-2">
+    <h3 class={heading}>Text size</h3>
+    <Choices
+      label="Text size"
+      class="grid grid-cols-2 gap-1.5"
+      options={TEXT_SIZE_OPTIONS}
+      value={page.textSize}
+      onchange={(size) => app.setTextSize(story.id, page.id, size)}
+    >
+      {#snippet picture(size: TextSize)}
+        <span
+          class="leading-none font-bold"
+          style:font-size={{
+            small: "0.8rem",
+            medium: "1rem",
+            large: "1.25rem",
+            xlarge: "1.55rem",
+          }[size]}
+          aria-hidden="true">Aa</span
+        >
+      {/snippet}
+    </Choices>
+  </section>
 
   <section class="flex flex-col gap-2">
     <h3 class={heading}>Page color</h3>

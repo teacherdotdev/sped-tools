@@ -22,7 +22,6 @@ import {
 const story: Story = {
   id: "s1",
   title: "Going to the hospital",
-  textSize: "large",
   background: "white",
   updatedAt: 0,
   pages: [

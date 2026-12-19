@@ -22,6 +22,9 @@ import {
 /** Shown wherever a Story has no Title yet. */
 export const UNTITLED = "Untitled story";
 
+/** Shown faintly on a Page in the Builder until it has Text. */
+export const EMPTY_PAGE_PROMPT = "Type what happens on this page";
+
 export const NEW_TEXT_SIZE: TextSize = "large";
 
 export function isLayoutId(value: unknown): value is LayoutId {
@@ -58,13 +61,14 @@ export function displayTitle(story: Pick<Story, "title">): string {
   return story.title || UNTITLED;
 }
 
-export function blankPage(id: string): Page {
+export function blankPage(id: string, textSize = NEW_TEXT_SIZE): Page {
   return {
     id,
     text: "",
     layout: "above",
     pictures: [],
     pictureSize: "large",
+    textSize,
     background: null,
   };
 }
@@ -77,7 +81,6 @@ export function blankStory(
   return {
     id: newId(),
     title: cleanTitle(title),
-    textSize: NEW_TEXT_SIZE,
     background: "white",
     pages: [blankPage(newId())],
     updatedAt: now,
@@ -96,8 +99,15 @@ function toPictures(value: unknown): SymbolRef[] {
     .slice(0, MAX_PICTURES);
 }
 
-/** A Page as saved, repaired; `null` if it isn't one at all. */
-export function toPage(value: unknown, newId: () => string): Page | null {
+/**
+ * A Page as saved, repaired; `null` if it isn't one at all. Text Size used to be
+ * the Story's, so a Page saved before then takes `storyTextSize`.
+ */
+export function toPage(
+  value: unknown,
+  newId: () => string,
+  storyTextSize: TextSize = NEW_TEXT_SIZE,
+): Page | null {
   if (!isRecord(value)) return null;
   return {
     id: typeof value.id === "string" && value.id ? value.id : newId(),
@@ -105,6 +115,7 @@ export function toPage(value: unknown, newId: () => string): Page | null {
     layout: isLayoutId(value.layout) ? value.layout : "above",
     pictures: toPictures(value.pictures),
     pictureSize: isPictureSize(value.pictureSize) ? value.pictureSize : "large",
+    textSize: isTextSize(value.textSize) ? value.textSize : storyTextSize,
     background: isBoardColor(value.background) ? value.background : null,
   };
 }
@@ -116,10 +127,14 @@ export function toStory(
   now: number,
 ): Story | null {
   if (!isRecord(value) || !Array.isArray(value.pages)) return null;
+  // Stories saved before Text Size moved to the Page kept it here.
+  const storyTextSize = isTextSize(value.textSize)
+    ? value.textSize
+    : NEW_TEXT_SIZE;
   const pages: Page[] = [];
   const ids = new Set<string>();
   for (const item of value.pages.slice(0, MAX_PAGES)) {
-    const page = toPage(item, newId);
+    const page = toPage(item, newId, storyTextSize);
     if (!page) continue;
     if (ids.has(page.id)) page.id = newId();
     ids.add(page.id);
@@ -129,7 +144,6 @@ export function toStory(
   return {
     id: typeof value.id === "string" && value.id ? value.id : newId(),
     title: cleanTitle(value.title),
-    textSize: isTextSize(value.textSize) ? value.textSize : NEW_TEXT_SIZE,
     background: isBoardColor(value.background) ? value.background : "white",
     pages,
     updatedAt:

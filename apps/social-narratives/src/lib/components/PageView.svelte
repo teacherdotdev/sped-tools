@@ -9,7 +9,7 @@
   import SymbolImage from "@sped-tools/shared/components/SymbolImage.svelte";
   import type { Snippet } from "svelte";
   import { FONT_FAMILY } from "#lib/page/font.ts";
-  import type { Box, PageDrawing } from "#lib/page/geometry.ts";
+  import type { Box, PageDrawing, TextDrawing } from "#lib/page/geometry.ts";
   import type { SymbolRef } from "#lib/types.ts";
 
   let {
@@ -19,7 +19,7 @@
     small = false,
     label,
     hideText = false,
-    placeholder = "",
+    placeholder,
     children,
   }: {
     drawing: PageDrawing;
@@ -33,13 +33,13 @@
     label?: string;
     /** Leave the Text out (the Builder shows it in its editor instead). */
     hideText?: boolean;
-    /** Faint words shown where a Page has no Text yet (Builder only). */
-    placeholder?: string;
+    /** Faint words laid out where a Page has no Text yet (Builder only). */
+    placeholder?: TextDrawing;
     /** More on top (the Builder's editor and picture buttons). */
     children?: Snippet;
   } = $props();
 
-  const { width, height, textBox, text } = $derived(drawing);
+  const { width, height, text } = $derived(drawing);
 
   /** Where a box goes, as percentages of the Page. */
   function place(box: Box) {
@@ -76,16 +76,18 @@
         {/each}
       </g>
       {#if text.lines.length === 0 && placeholder}
-        <text
-          x={textBox.x + textBox.w / 2}
-          y={textBox.y + textBox.h / 2}
-          dominant-baseline="middle"
-          text-anchor="middle"
-          font-family="'{FONT_FAMILY}', sans-serif"
-          font-size="28"
+        <g
           fill={drawing.textColor}
-          opacity="0.45">{placeholder}</text
+          font-family="'{FONT_FAMILY}', sans-serif"
+          font-size={placeholder.size}
+          text-anchor="middle"
+          opacity="0.45"
+          style="font-kerning: none"
         >
+          {#each placeholder.lines as line, i (i)}
+            <text x={line.center} y={line.baseline}>{line.text}</text>
+          {/each}
+        </g>
       {/if}
     {/if}
   </svg>

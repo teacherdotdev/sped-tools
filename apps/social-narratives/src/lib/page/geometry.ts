@@ -79,13 +79,16 @@ export interface PageDrawing {
   /** One box per Picture, in order; each Picture is shown whole inside its box. */
   pictures: Box[];
   textBox: Box;
-  text: {
-    /** Font size, in points. */
-    size: number;
-    lines: TextLine[];
-    /** Shrunk below `READABLE_TEXT_SIZE` to fit. */
-    crowded: boolean;
-  };
+  text: TextDrawing;
+}
+
+/** A Page's Text, laid out. */
+export interface TextDrawing {
+  /** Font size, in points. */
+  size: number;
+  lines: TextLine[];
+  /** Shrunk below `READABLE_TEXT_SIZE` to fit. */
+  crowded: boolean;
 }
 
 export interface DrawOptions {
@@ -104,7 +107,7 @@ export function pageColor(
 
 export function drawPage(
   page: Page,
-  story: Pick<Story, "textSize" | "background">,
+  story: Pick<Story, "background">,
   { paper, highContrast, font }: DrawOptions,
 ): PageDrawing {
   const { width, height } = PAPER_SIZES[paper];
@@ -127,7 +130,7 @@ export function drawPage(
     pictureArea,
     pictures: pictureArea ? arrange(pictureArea, page) : [],
     textBox,
-    text: fitText(page.text, textBox, TEXT_SIZE_POINTS[story.textSize], font),
+    text: fitText(page.text, textBox, TEXT_SIZE_POINTS[page.textSize], font),
   };
 }
 
@@ -214,7 +217,7 @@ function fitText(
   box: Box,
   max: number,
   font: FontMetrics,
-): PageDrawing["text"] {
+): TextDrawing {
   if (text.trim() === "") return { size: max, lines: [], crowded: false };
   const fits = (size: number) => {
     const lines = wrap(text, box.w / size, font);

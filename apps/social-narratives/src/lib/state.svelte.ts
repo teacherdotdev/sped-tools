@@ -274,11 +274,6 @@ export class Stories implements SymbolLibrary {
       this.#patchPage(storyId, pageId, { background: color });
   }
 
-  /** The largest the Text is shown on every Page of the Story. */
-  setTextSize(id: string, size: TextSize): void {
-    if (isTextSize(size)) this.#patch(id, { textSize: size });
-  }
-
   /** How many of `stories` are already in the Story List (by id). */
   alreadyHere(stories: readonly Story[]): number {
     return stories.filter((story) => this.has(story.id)).length;
@@ -328,11 +323,13 @@ export class Stories implements SymbolLibrary {
   addPage(storyId: string, afterIndex?: number): string | null {
     const story = this.find(storyId);
     if (!story || !this.canAddPage(storyId)) return null;
-    const page = blankPage(this.#newId());
     const at =
       afterIndex === undefined
         ? story.pages.length
         : Math.max(0, Math.min(afterIndex + 1, story.pages.length));
+    // A new Page keeps the Text Size of the Page before it, so an Adult who
+    // chose Extra large doesn't have to choose it again on every Page.
+    const page = blankPage(this.#newId(), story.pages[at - 1]?.textSize);
     const pages = [...story.pages];
     pages.splice(at, 0, page);
     this.#patch(storyId, { pages });
@@ -408,6 +405,11 @@ export class Stories implements SymbolLibrary {
   setPictureSize(storyId: string, pageId: string, size: PictureSize): void {
     if (isPictureSize(size))
       this.#patchPage(storyId, pageId, { pictureSize: size });
+  }
+
+  /** The largest this Page's Text is shown; more Text shrinks below it. */
+  setTextSize(storyId: string, pageId: string, size: TextSize): void {
+    if (isTextSize(size)) this.#patchPage(storyId, pageId, { textSize: size });
   }
 
   /** Move a Picture one place earlier (-1) or later (1). */

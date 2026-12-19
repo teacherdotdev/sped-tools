@@ -42,14 +42,17 @@ describe("opening the app for the first time", () => {
 });
 
 describe("the Story List", () => {
-  it("makes a new Story with one empty Page and a large Text Size", () => {
+  it("makes a new Story with one empty Page at a large Text Size", () => {
     const { app } = setup();
     const id = app.create()!;
     const story = app.find(id)!;
     expect(story.title).toBe("");
     expect(story.pages).toHaveLength(1);
-    expect(story.pages[0]).toMatchObject({ text: "", pictures: [] });
-    expect(story.textSize).toBe("large");
+    expect(story.pages[0]).toMatchObject({
+      text: "",
+      pictures: [],
+      textSize: "large",
+    });
     expect(story.background).toBe("white");
   });
 
@@ -370,13 +373,40 @@ describe("Layout, Picture Size and Picture order", () => {
 });
 
 describe("Text Size", () => {
-  it("starts a Story at Large and changes it for the whole Story", () => {
+  it("starts a Page at Large and changes it for that Page only", () => {
     const { app, reload } = setup();
     const id = app.create()!;
-    expect(app.find(id)!.textSize).toBe("large");
-    app.setTextSize(id, "small");
-    app.setTextSize(id, "enormous" as never);
-    expect(reload().find(id)!.textSize).toBe("small");
+    const first = app.find(id)!.pages[0].id;
+    app.addPage(id);
+    expect(app.find(id)!.pages[0].textSize).toBe("large");
+    app.setTextSize(id, first, "small");
+    app.setTextSize(id, first, "enormous" as never);
+    const pages = reload().find(id)!.pages;
+    expect(pages.map((p) => p.textSize)).toEqual(["small", "large"]);
+  });
+
+  it("gives a new Page the Text Size of the Page before it", () => {
+    const { app } = setup();
+    const id = app.create()!;
+    app.setTextSize(id, app.find(id)!.pages[0].id, "xlarge");
+    app.addPage(id);
+    app.addPage(id, -1);
+    const pages = app.find(id)!.pages;
+    expect(pages.map((p) => p.textSize)).toEqual(["large", "xlarge", "xlarge"]);
+  });
+
+  it("gives every Page of an older saved Story the Story's Text Size", () => {
+    const { app } = setup({
+      [STORAGE_KEYS.stories]: JSON.stringify([
+        {
+          id: "s1",
+          textSize: "medium",
+          pages: [{ text: "one" }, { text: "two", textSize: "xlarge" }],
+        },
+      ]),
+    });
+    const pages = app.find("s1")!.pages;
+    expect(pages.map((p) => p.textSize)).toEqual(["medium", "xlarge"]);
   });
 });
 
