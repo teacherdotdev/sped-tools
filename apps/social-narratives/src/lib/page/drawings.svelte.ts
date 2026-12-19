@@ -26,7 +26,7 @@ export function useFont(): void {
 /** How a Page of a Story looks on this device, or `null` while the font loads. */
 export function drawingFor(
   page: Page,
-  story: Pick<Story, "textSize" | "background">,
+  story: Pick<Story, "background">,
 ): PageDrawing | null {
   if (!font.loaded) return null;
   return drawPage(page, story, {

@@ -104,7 +104,7 @@ export function pageColor(
 
 export function drawPage(
   page: Page,
-  story: Pick<Story, "textSize" | "background">,
+  story: Pick<Story, "background">,
   { paper, highContrast, font }: DrawOptions,
 ): PageDrawing {
   const { width, height } = PAPER_SIZES[paper];
@@ -127,7 +127,7 @@ export function drawPage(
     pictureArea,
     pictures: pictureArea ? arrange(pictureArea, page) : [],
     textBox,
-    text: fitText(page.text, textBox, TEXT_SIZE_POINTS[story.textSize], font),
+    text: fitText(page.text, textBox, TEXT_SIZE_POINTS[page.textSize], font),
   };
 }
 

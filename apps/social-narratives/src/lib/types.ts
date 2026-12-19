@@ -22,7 +22,7 @@ export type LayoutId = (typeof LAYOUTS)[number];
 export const PICTURE_SIZES = ["small", "medium", "large"] as const;
 export type PictureSize = (typeof PICTURE_SIZES)[number];
 
-/** The largest size a Story's Text is shown at; a full Page shrinks below it. */
+/** The largest size a Page's Text is shown at; a full Page shrinks below it. */
 export const TEXT_SIZES = ["small", "medium", "large", "xlarge"] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
 
@@ -48,6 +48,7 @@ export interface Page {
   /** In the order they're shown, at most `MAX_PICTURES`. */
   pictures: SymbolRef[];
   pictureSize: PictureSize;
+  textSize: TextSize;
   /** This Page's own color, or `null` to follow the Story's. */
   background: BoardColor | null;
 }
@@ -57,7 +58,6 @@ export interface Story {
   id: string;
   /** Shown in the Story List and used to name the Story PDF; may be empty. */
   title: string;
-  textSize: TextSize;
   background: BoardColor;
   /** Never empty. */
   pages: Page[];

@@ -74,7 +74,6 @@ describe("Account Backup with real Story PDFs", () => {
       {
         id: "s1",
         title: "Trip",
-        textSize: "large" as const,
         background: "blue" as const,
         updatedAt: 1,
         pages: [{ ...blankPage("p1"), text: "We take the bus." }],
@@ -82,10 +81,15 @@ describe("Account Backup with real Story PDFs", () => {
       {
         id: "s2",
         title: "Trip",
-        textSize: "small" as const,
         background: "white" as const,
         updatedAt: 2,
-        pages: [{ ...blankPage("p1"), text: "Lunch", layout: "text" as const }],
+        pages: [
+          {
+            ...blankPage("p1", "small"),
+            text: "Lunch",
+            layout: "text" as const,
+          },
+        ],
       },
     ];
     const options = {
