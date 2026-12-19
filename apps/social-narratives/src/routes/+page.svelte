@@ -51,7 +51,7 @@
   <title>{appName()}</title>
 </svelte:head>
 
-<div class="min-h-screen-safe bg-board-bg text-slate-800">
+<div class="flex min-h-screen-safe flex-col bg-board-bg text-slate-800">
   <header class="border-b border-slate-200 bg-white">
     <div class="mx-auto flex max-w-6xl items-center gap-2 px-2 py-2 sm:px-4">
       <h1 class="flex items-center gap-2 pl-2 text-xl font-bold">
@@ -70,7 +70,9 @@
     </div>
   </header>
 
-  <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
+  <main
+    class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6"
+  >
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-2xl font-bold">Your stories</h2>
       <div class="flex flex-wrap items-center gap-2">
